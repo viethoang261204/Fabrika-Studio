@@ -432,8 +432,62 @@ ipcMain.handle('file:open', async (_e, { kind }) => {
   return { path: r.filePaths[0], content: fs.readFileSync(r.filePaths[0], 'utf8') }
 })
 
+// ---------------------------------------------------------------- Mở tệp .fabrika (bấm đúp ngoài Explorer/Finder)
+/** Tệp .fabrika đang chờ giao diện nhận (khi app vừa mở và giao diện chưa tải xong). */
+let pendingFile = null
+const fabrikaArg = (argv) => argv.slice(1).find((a) => /\.fabrika$/i.test(a) && fs.existsSync(a)) || null
+
+function openFabrikaFile(filePath) {
+  if (!filePath) return
+  let file
+  try {
+    file = { path: filePath, content: fs.readFileSync(filePath, 'utf8') }
+  } catch {
+    return
+  }
+  if (win && !win.isDestroyed() && !win.webContents.isLoading()) {
+    if (win.isMinimized()) win.restore()
+    win.focus()
+    send('file:opened', file)
+  } else {
+    pendingFile = file
+  }
+}
+ipcMain.handle('file:pending', () => {
+  const f = pendingFile
+  pendingFile = null
+  return f
+})
+
+// Chỉ một cửa sổ FabrikaStudio: bấm đúp tệp khác thì mở trong cửa sổ đang chạy
+const isTestRun = process.argv.some((a) => a.startsWith('--screenshot='))
+const gotLock = isTestRun || app.requestSingleInstanceLock()
+if (!gotLock) app.quit()
+app.on('second-instance', (_e, argv) => {
+  const f = fabrikaArg(argv)
+  if (f) openFabrikaFile(f)
+  else if (win && !win.isDestroyed()) {
+    if (win.isMinimized()) win.restore()
+    win.focus()
+  }
+})
+// macOS gửi sự kiện này (kể cả trước khi app sẵn sàng)
+app.on('open-file', (e, filePath) => {
+  e.preventDefault()
+  openFabrikaFile(filePath)
+})
+pendingFile = (() => {
+  const f = fabrikaArg(process.argv)
+  try {
+    return f ? { path: f, content: fs.readFileSync(f, 'utf8') } : null
+  } catch {
+    return null
+  }
+})()
+
 // ---------------------------------------------------------------- Vòng đời
 app.whenReady().then(() => {
+  if (!gotLock) return
   createWindow()
   // Chưa có esptool thì tải ngầm ngay từ đầu, để lúc cần nạp mạch là dùng được luôn
   if (!findEsptool() && !process.argv.some((a) => a.startsWith('--screenshot='))) {

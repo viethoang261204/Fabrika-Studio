@@ -698,7 +698,11 @@ async function saveProject() {
 }
 
 async function openProject() {
-  const file = await api.file.open({ kind: 'fabrika' })
+  openProjectFile(await api.file.open({ kind: 'fabrika' }))
+}
+
+/** Nạp tệp dự án { path, content } – từ hộp thoại Mở hoặc khi bấm đúp tệp .fabrika. */
+function openProjectFile(file) {
   if (!file) return
   try {
     loadProject(JSON.parse(file.content))
@@ -751,6 +755,9 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
+// Bấm đúp tệp .fabrika khi app đang mở
+api.file.onOpened?.((file) => openProjectFile(file))
+
 // ====================================================================== Khởi động
 setupBleChooser()
 try {
@@ -758,6 +765,8 @@ try {
 } catch {
   loadProject({ format: 'fabrika', name: 'Dự án đầu tiên', mode: 'blocks', blocks: DEFAULT_BLOCKS, python: DEFAULT_PYTHON, c: DEFAULT_C })
 }
+// App được mở bằng cách bấm đúp một tệp .fabrika
+api.file.pending?.().then(openProjectFile)
 const startMode = new URLSearchParams(location.search).get('mode')
 if (startMode) setMode(startMode)
 refreshPorts()

@@ -35,5 +35,7 @@ contextBridge.exposeInMainWorld('fabrika', {
   file: {
     save: (opts) => ipcRenderer.invoke('file:save', opts),
     open: (opts) => ipcRenderer.invoke('file:open', opts),
+    pending: () => ipcRenderer.invoke('file:pending'),
+    onOpened: on('file:opened'),
   },
 })
