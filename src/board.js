@@ -27,6 +27,9 @@ export const DEFAULT_BOARD = {
     S5: 10,
     S6: 14,
   },
+  // Servo quay liên tục (360°): quay theo góc là ƯỚC LƯỢNG theo thời gian.
+  // degPerSec = số độ servo quay được trong 1 giây ở tốc độ `speed` % (đo thử rồi chỉnh cho khớp).
+  servo360: { speed: 50, degPerSec: 300 },
   rgbPin: 48, // LED RGB (WS2812) có sẵn trên mạch ESP32-S3 DevKit
   fqbn: 'esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M',
   python: 'python',
@@ -41,6 +44,7 @@ export function loadBoard() {
         ...saved,
         motors: { ...DEFAULT_BOARD.motors, ...saved.motors },
         sensors: { ...DEFAULT_BOARD.sensors, ...saved.sensors },
+        servo360: { ...DEFAULT_BOARD.servo360, ...saved.servo360 },
       }
     }
   } catch {

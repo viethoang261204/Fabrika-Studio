@@ -96,6 +96,10 @@ ${cat(
   <block type="fabrika_digital_write"/>
   <block type="fabrika_pwm_write">${num('VALUE', 50)}</block>
   <block type="fabrika_servo">${num('ANGLE', 90, 'math_angle')}</block>
+  <block type="fabrika_servo360">${num('SPEED', 50)}</block>
+  <block type="fabrika_servo360_for">${num('SPEED', 50)}${num('SECS', 1, 'math_positive_number')}</block>
+  <block type="fabrika_servo360_turn">${num('DEGREES', 90)}</block>
+  <block type="fabrika_servo_stop"/>
   <block type="fabrika_rgb_led">${num('R', 0)}${num('G', 80)}${num('B', 255)}</block>`,
 )}
 ${cat('Serial', 'serial', 'fabrika_serial', `<block type="fabrika_print">${text('TEXT', 'Xin chào Fabrika!')}</block>`)}

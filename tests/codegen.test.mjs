@@ -114,3 +114,22 @@ test('không có khối bắt đầu → chương trình rỗng có hướng d�
   assert.match(py, /Kéo khối "khi mạch khởi động"/)
   assert.doesNotMatch(py, /_fab_motor/)
 })
+
+test('servo 360°: quay theo giây và theo góc (ước lượng) rồi tự dừng', () => {
+  const prog = () =>
+    chain(
+      B('fabrika_start'),
+      B('fabrika_servo360_for', { fields: { PORT: 'S2' }, inputs: { SPEED: num(60), SECS: num(2) } }),
+      B('fabrika_servo360_turn', { fields: { PORT: 'S2' }, inputs: { DEGREES: num(-90) } }),
+    )
+  const board = { ...DEFAULT_BOARD, servo360: { speed: 40, degPerSec: 200 } }
+  const py = new PythonGenerator(board).generate([prog()])
+  assert.match(py, /_fab_servo360\(2, 60\)\n\s*time\.sleep\(2\)\n\s*_fab_servo360\(2, 0\)/)
+  assert.match(py, /_fab_servo360_turn\(2, -90\)/)
+  assert.match(py, /time\.sleep\(abs\(deg\) \/ 200\)/)
+  execFileSync('python', ['-I', '-c', 'import sys; compile(sys.stdin.read(), "main.py", "exec")'], { input: py })
+  const c = new CGenerator(board).generate([prog()])
+  assert.match(c, /fab_servo360\(2, 60\);\n\s*delay\(\(unsigned long\)\(\(2\) \* 1000\)\);\n\s*fab_servo_stop\(2\);/)
+  assert.match(c, /fab_servo360_turn\(2, -90\);/)
+  assert.match(c, /fab_servo360\(pin, deg > 0 \? 40 : -40\)/)
+})

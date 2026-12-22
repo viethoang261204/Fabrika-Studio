@@ -38,7 +38,9 @@ async function setupArduinoCli() {
         : 'arduino-cli_latest_Linux_64bit.tar.gz'
     const archive = path.join(TOOLS, asset)
     await download(`https://downloads.arduino.cc/arduino-cli/${asset}`, archive)
-    execFileSync('tar', ['-xf', archive, '-C', TOOLS], { stdio: 'inherit' })
+    // Trên Windows dùng tar.exe của hệ thống (đọc được .zip; GNU tar của Git Bash hiểu "C:" là máy từ xa)
+    const tar = isWin ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
+    execFileSync(tar, ['-xf', archive, '-C', TOOLS], { stdio: 'inherit' })
     fs.rmSync(archive)
   }
   cli('core', 'update-index')

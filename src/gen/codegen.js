@@ -237,6 +237,23 @@ export class PythonGenerator extends Generator {
     this.use('servo')
     return `${this.indent(l)}_fab_servo(${this.pin(b, 'PORT')}, ${this.value(b, 'ANGLE', '90')})`
   }
+  s_fabrika_servo360(b, l) {
+    this.use('servo')
+    return `${this.indent(l)}_fab_servo360(${this.pin(b, 'PORT')}, ${this.value(b, 'SPEED', '50')})`
+  }
+  s_fabrika_servo_stop(b, l) {
+    this.use('servo')
+    return `${this.indent(l)}_fab_release(${this.pin(b, 'PORT')})`
+  }
+  s_fabrika_servo360_for(b, l) {
+    this.use('servo')
+    const pin = this.pin(b, 'PORT')
+    return `${this.indent(l)}_fab_servo360(${pin}, ${this.value(b, 'SPEED', '50')})\n${this.indent(l)}time.sleep(${this.value(b, 'SECS', '1')})\n${this.indent(l)}_fab_servo360(${pin}, 0)`
+  }
+  s_fabrika_servo360_turn(b, l) {
+    this.use('servo')
+    return `${this.indent(l)}_fab_servo360_turn(${this.pin(b, 'PORT')}, ${this.value(b, 'DEGREES', '90')})`
+  }
   s_fabrika_rgb_led(b, l) {
     this.use('rgb')
     return `${this.indent(l)}_fab_rgb(${this.board.rgbPin}, ${this.value(b, 'R')}, ${this.value(b, 'G')}, ${this.value(b, 'B')})`
@@ -459,6 +476,23 @@ export class CGenerator extends Generator {
   s_fabrika_servo(b, l) {
     this.use('servo')
     return `${this.indent(l)}fab_servo(${this.pin(b, 'PORT')}, ${this.value(b, 'ANGLE', '90')});`
+  }
+  s_fabrika_servo360(b, l) {
+    this.use('servo')
+    return `${this.indent(l)}fab_servo360(${this.pin(b, 'PORT')}, ${this.value(b, 'SPEED', '50')});`
+  }
+  s_fabrika_servo_stop(b, l) {
+    this.use('servo')
+    return `${this.indent(l)}fab_servo_stop(${this.pin(b, 'PORT')});`
+  }
+  s_fabrika_servo360_for(b, l) {
+    this.use('servo')
+    const pin = this.pin(b, 'PORT')
+    return `${this.indent(l)}fab_servo360(${pin}, ${this.value(b, 'SPEED', '50')});\n${this.indent(l)}delay((unsigned long)((${this.value(b, 'SECS', '1')}) * 1000));\n${this.indent(l)}fab_servo_stop(${pin});`
+  }
+  s_fabrika_servo360_turn(b, l) {
+    this.use('servo')
+    return `${this.indent(l)}fab_servo360_turn(${this.pin(b, 'PORT')}, ${this.value(b, 'DEGREES', '90')});`
   }
   s_fabrika_rgb_led(b, l) {
     this.use('rgb')

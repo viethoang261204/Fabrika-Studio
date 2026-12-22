@@ -26,13 +26,13 @@ import { generateCode } from './gen/codegen.js'
 import { DEFAULT_BLOCKS, DEFAULT_C, DEFAULT_PYTHON } from './templates.js'
 import { boardSettingsDialog, celebrate, confirmDialog, promptDialog, setupBleChooser, toast } from './ui.js'
 import {
-  Cpu, CodeXml, Download, Eraser, FilePlus, FolderOpen, Minus, Pencil, Play, Plug, Plus, Puzzle, Redo2, RefreshCw,
+  Bluetooth, Cpu, CodeXml, Download, Eraser, FilePlus, FolderOpen, Minus, Pencil, Play, Plug, Plus, Puzzle, Redo2, RefreshCw,
   RotateCcw, Save, ScrollText, Settings, Sparkles, Square, Terminal, Undo2, Unplug, createIcons,
 } from 'lucide'
 
 createIcons({
   icons: {
-    Cpu, CodeXml, Download, Eraser, FilePlus, FolderOpen, Minus, Pencil, Play, Plug, Plus, Puzzle, Redo2, RefreshCw,
+    Bluetooth, Cpu, CodeXml, Download, Eraser, FilePlus, FolderOpen, Minus, Pencil, Play, Plug, Plus, Puzzle, Redo2, RefreshCw,
     RotateCcw, Save, ScrollText, Settings, Sparkles, Square, Terminal, Undo2, Unplug,
   },
 })
@@ -197,6 +197,26 @@ const serialWrite = (text) => {
   // Bấm Dừng sinh ra lỗi KeyboardInterrupt – ẩn đi cho học sinh đỡ hoang mang
   if (state.stopRequested) text = text.replace(/Traceback \(most recent call last\):\n(?:  .*\n)*KeyboardInterrupt:?\s*\n?/g, '')
   if (text) appendTo(serialOut, text)
+  watchForMicroPython(text)
+}
+
+// Mạch dùng chip USB CH340 tự khởi động lại khi mở cổng: lúc "hỏi thăm" có thể mạch đang khởi động nên tưởng là chương trình C.
+// Hễ thấy MicroPython chào (">>>") mà app còn chưa nhận ra firmware → hỏi thăm lại.
+let bannerTail = ''
+let redetecting = false
+function watchForMicroPython(text) {
+  if (state.firmware || !state.conn || state.task || state.running || redetecting) return void (bannerTail = '')
+  bannerTail = (bannerTail + text).slice(-600)
+  if (!/MicroPython v[\d.][\s\S]*>>> ?$/.test(bannerTail)) return
+  bannerTail = ''
+  redetecting = true
+  setTimeout(async () => {
+    try {
+      if (state.conn && !state.firmware && !state.mpy?.busy) await detectFirmware(true)
+    } finally {
+      redetecting = false
+    }
+  }, 400)
 }
 const sysLine = (text, cls = 'sys') => appendTo(serialOut, `${text}\n`, cls)
 const logLine = (text, cls) => appendTo(logOut, text, cls)
@@ -357,6 +377,10 @@ function updateButtons() {
   $('stopBtn').disabled = !state.running && !state.task
   $('firmwareBtn').disabled = state.running || state.task
   $('portSelect').disabled = connected || state.task
+  const viaBle = state.conn?.kind === 'ble'
+  $('bleBtn').disabled = !!state.task || state.running
+  $('bleBtn').classList.toggle('btn-soft', !viaBle)
+  $('bleBtn').dataset.tip = viaBle ? 'Ngắt Bluetooth' : 'Kết nối qua Bluetooth (không cần dây)'
   $('resetBtn').disabled = !connected
   const hint = needsMpy && !state.firmware ? 'Kết nối mạch đã cài firmware Fabrika để chạy' : null
   $('runBtn').dataset.tip = hint || 'Chạy chương trình (F5)'
@@ -416,16 +440,27 @@ async function connect() {
   return true
 }
 
-async function detectFirmware() {
+async function detectFirmware(quiet = false) {
   try {
-    state.firmware = await state.mpy.probe()
+    // Thử vài lần: mạch có thể đang khởi động lại (CH340 reset khi mở cổng, boot.py bật Bluetooth mất ~1–2 giây)
+    for (let attempt = 0; ; attempt++) {
+      try {
+        state.firmware = await state.mpy.probe()
+        break
+      } catch (err) {
+        if (attempt >= 2 || !state.conn) throw err
+        await new Promise((r) => setTimeout(r, 1500))
+      }
+    }
     if (!state.boardInfo) state.boardInfo = infoFromMicroPython(state.mpy.info)
     sysLine(`🤖 Xin chào! Mạch của bạn: ${state.firmware}`, 'ok')
     await ensureFabrikaLib()
     setStatus(`${state.conn.kind === 'ble' ? 'Bluetooth' : state.conn.label} · sẵn sàng!`, 'on')
   } catch {
     state.firmware = null
-    if (state.conn) {
+    if (quiet) {
+      /* lần hỏi lại tự động: không báo gì thêm */
+    } else if (state.conn) {
       setStatus(`${state.conn.label} · đang chạy chương trình C`, 'warn')
       sysLine('💡 Mạch đang chạy chương trình C. Bạn vẫn nạp được C; muốn chạy Python hãy bấm "✨ Cài firmware".')
     } else {
@@ -457,6 +492,12 @@ async function disconnect() {
 
 $('connectBtn').addEventListener('click', () => (state.conn ? disconnect() : connect()))
 $('refreshBtn').addEventListener('click', refreshPorts)
+$('bleBtn').addEventListener('click', async () => {
+  if (state.conn?.kind === 'ble') return disconnect()
+  if (state.conn) await disconnect() // đang nối USB → chuyển sang Bluetooth
+  $('portSelect').value = 'ble'
+  connect()
+})
 $('resetBtn').addEventListener('click', async () => {
   if (state.conn?.kind === 'usb') await api.serial.reset()
   else await state.mpy?.softReset()

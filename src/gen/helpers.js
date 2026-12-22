@@ -84,9 +84,25 @@ def _fab_analog(pin):
   },
   servo: {
     deps: ['io'],
-    code: `def _fab_servo(pin, angle):
+    code: (board) => `def _fab_servo(pin, angle):
     us = 500 + max(0, min(180, angle)) * 2000 / 180
-    _fab_pwm_raw(pin, int(us * 65535 / 20000), 50)`,
+    _fab_pwm_raw(pin, int(us * 65535 / 20000), 50)
+
+def _fab_servo360(pin, speed):
+    # Servo quay liên tục (360°): -100..100 %, 0 = dừng hẳn (tắt xung)
+    speed = max(-100, min(100, speed))
+    if speed == 0:
+        _fab_release(pin)
+    else:
+        _fab_pwm_raw(pin, int((1500 + speed * 5) * 65535 / 20000), 50)
+
+def _fab_servo360_turn(pin, deg):
+    # Ước lượng: quay ở tốc độ ${board.servo360.speed}% được khoảng ${board.servo360.degPerSec}°/giây
+    if deg == 0:
+        return
+    _fab_servo360(pin, ${board.servo360.speed} if deg > 0 else -${board.servo360.speed})
+    time.sleep(abs(deg) / ${board.servo360.degPerSec})
+    _fab_servo360(pin, 0)`,
   },
   rgb: {
     imports: ['machine.Pin', 'neopixel'],
@@ -176,11 +192,29 @@ void fab_pwm(int pin, double percent) { analogWrite(pin, (int)(constrain(percent
 }`,
   },
   servo: {
-    code: `void fab_servo(int pin, double angle) {
-  static uint64_t attached = 0;
-  if (!(attached & (1ULL << pin))) { ledcAttach(pin, 50, 14); attached |= (1ULL << pin); }
-  uint32_t us = 500 + (uint32_t)(constrain(angle, 0.0, 180.0) * 2000 / 180);
+    code: (board) => `uint64_t fab_servo_on = 0;
+void fab_servo_us(int pin, uint32_t us) {
+  if (!(fab_servo_on & (1ULL << pin))) { ledcAttach(pin, 50, 14); fab_servo_on |= (1ULL << pin); }
   ledcWrite(pin, us * 16383UL / 20000UL);
+}
+void fab_servo(int pin, double angle) { fab_servo_us(pin, 500 + (uint32_t)(constrain(angle, 0.0, 180.0) * 2000 / 180)); }
+void fab_servo_stop(int pin) {
+  if (fab_servo_on & (1ULL << pin)) { ledcDetach(pin); fab_servo_on &= ~(1ULL << pin); }
+  pinMode(pin, OUTPUT);
+  digitalWrite(pin, LOW);
+}
+// Servo quay liên tục (360°): -100..100 %, 0 = dừng hẳn (tắt xung)
+void fab_servo360(int pin, double speed) {
+  speed = constrain(speed, -100.0, 100.0);
+  if (speed == 0) fab_servo_stop(pin);
+  else fab_servo_us(pin, (uint32_t)(1500 + speed * 5));
+}
+// Ước lượng: quay ở tốc độ ${board.servo360.speed}% được khoảng ${board.servo360.degPerSec}°/giây
+void fab_servo360_turn(int pin, double deg) {
+  if (deg == 0) return;
+  fab_servo360(pin, deg > 0 ? ${board.servo360.speed} : -${board.servo360.speed});
+  delay((unsigned long)(fabs(deg) * 1000.0 / ${board.servo360.degPerSec}));
+  fab_servo_stop(pin);
 }`,
   },
   rgb: {

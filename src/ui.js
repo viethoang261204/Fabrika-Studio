@@ -165,7 +165,7 @@ export function setupBleChooser() {
 export async function boardSettingsDialog(board) {
   const inputs = {}
   const numInput = (key, value) =>
-    (inputs[key] = el('input', { type: 'number', min: '0', max: '48', value: String(value), class: 'input input-sm w-full font-bold' }))
+    (inputs[key] = el('input', { type: 'number', min: '0', max: '48', value: String(value), class: 'input input-sm w-16 font-bold text-center' }))
   const driver = el(
     'select',
     { class: 'select select-sm w-full font-bold' },
@@ -182,46 +182,69 @@ export async function boardSettingsDialog(board) {
   driver.addEventListener('change', updateHeads)
   updateHeads()
 
-  const portBadge = (name, color) => el('span', { class: `badge badge-soft ${color} font-black` }, name)
-  const motorRows = Object.entries(board.motors).flatMap(([m, [a, b]]) => [
-    portBadge(m, 'badge-primary'),
-    numInput(`${m}.0`, a),
-    numInput(`${m}.1`, b),
-  ])
-  const sensorRows = Object.entries(board.sensors).flatMap(([s, pin]) => [portBadge(s, 'badge-info'), numInput(s, pin)])
-  const rgb = numInput('rgb', board.rgbPin)
   const fqbn = el('input', { type: 'text', value: board.fqbn, class: 'input input-sm w-full font-mono' })
   const python = el('input', { type: 'text', value: board.python, class: 'input input-sm w-full font-mono' })
+  const s360 = board.servo360 || DEFAULT_BOARD.servo360
+  const smallNum = (value, min, max) => el('input', { type: 'number', min, max, value: String(value), class: 'input input-sm w-20 font-bold text-center' })
+  const s360Speed = smallNum(s360.speed, '10', '100')
+  const s360Dps = smallNum(s360.degPerSec, '10', '3000')
 
-  const box = (legend, ...content) =>
-    el('fieldset', { class: 'fieldset bg-base-200 border-base-300 rounded-box border-2 p-3' }, el('legend', { class: 'fieldset-legend text-sm font-black' }, legend), ...content)
+  // Một dòng trong danh sách cổng: [huy hiệu cổng] [mô tả cắm gì] [ô số chân GPIO]
+  const pinBox = (key, value) => el('label', { class: 'flex items-center gap-1 text-xs font-bold opacity-80' }, 'GPIO', numInput(key, value))
+  const row = (name, color, icon, desc, ...pins) =>
+    el(
+      'li',
+      { class: 'flex items-center gap-3 rounded-box bg-base-100 border-2 border-base-300 px-3 py-1.5' },
+      el('span', { class: `badge ${color} font-black w-12 shrink-0` }, name),
+      el('span', { class: 'flex-1 text-sm font-semibold' }, `${icon} ${desc}`),
+      el('div', { class: 'flex gap-2 w-56 shrink-0 justify-end' }, ...pins),
+    )
+  const sectionTitle = (text) => el('li', { class: 'text-xs font-black uppercase opacity-50 mt-2 px-1' }, text)
 
   const body = [
-    el('p', { class: 'text-sm font-semibold opacity-70' }, `Mạch: ${board.name}. Đổi số chân cho khớp với mạch Fabrika của bạn.`),
+    el('p', { class: 'text-sm font-semibold opacity-70' }, `Mạch: ${board.name}. Mỗi cổng trên mạch nối với một chân GPIO bên dưới.`),
     el(
-      'div',
-      { class: 'grid grid-cols-2 gap-3' },
-      box(
-        '⚙️ Cổng motor',
-        driver,
-        el('div', { class: 'grid grid-cols-[3rem_1fr_1fr] gap-2 items-center mt-2' }, el('span'), head1, head2, motorRows),
+      'ul',
+      { class: 'flex flex-col gap-1.5 max-h-[55vh] overflow-y-auto pr-1' },
+      sectionTitle('📡 Cổng S — cảm biến, servo, LED, nút nhấn'),
+      ...Object.entries(board.sensors).map(([s, pin]) => row(s, 'badge-info', '🔌', 'Cảm biến / Servo / LED', pinBox(s, pin))),
+      sectionTitle('⚙️ Cổng M — động cơ (motor)'),
+      ...Object.entries(board.motors).map(([m, [a, b]]) =>
+        row(m, 'badge-primary', '🛞', 'Động cơ DC', pinBox(`${m}.0`, a), pinBox(`${m}.1`, b)),
       ),
-      box(
-        '📡 Cổng cảm biến / IO',
-        el('div', { class: 'grid grid-cols-[3rem_1fr] gap-2 items-center' }, sensorRows),
-        el('p', { class: 'label text-xs whitespace-normal' }, 'Trong khối lệnh vẫn chọn được "✎ Nhập số chân…" để dùng GPIO bất kỳ.'),
-      ),
+      sectionTitle('✨ Có sẵn trên mạch'),
+      row('RGB', 'badge-secondary', '🌈', 'Đèn LED màu', pinBox('rgb', board.rgbPin)),
     ),
-    box(
-      '🧰 Khác',
+    el(
+      'details',
+      { class: 'collapse collapse-arrow bg-base-200 border-2 border-base-300 rounded-box' },
+      el('summary', { class: 'collapse-title text-sm font-black min-h-0 py-2' }, '🧰 Nâng cao'),
       el(
         'div',
-        { class: 'grid grid-cols-[5.5rem_1fr] gap-2 items-center' },
-        el('span', { class: 'font-bold text-sm' }, '🌈 LED RGB'),
-        rgb,
+        { class: 'collapse-content grid grid-cols-[6rem_1fr] gap-2 items-center' },
+        el('span', { class: 'font-bold text-sm' }, 'Kiểu driver'),
+        driver,
+        el('span'),
+        el('span', { class: 'text-xs opacity-60' }, head1, ' / ', head2, ' = 2 ô GPIO của mỗi cổng M'),
+        el('span', { class: 'font-bold text-sm' }, 'Servo 360°'),
+        el(
+          'div',
+          { class: 'flex flex-wrap items-center gap-2 text-xs font-bold' },
+          'quay ở tốc độ',
+          s360Speed,
+          '% được',
+          s360Dps,
+          '° mỗi giây',
+        ),
+        el('span'),
+        el(
+          'span',
+          { class: 'text-xs opacity-60 whitespace-normal' },
+          'Chỉnh để khối "quay servo 360° một góc" quay đúng hơn: cho servo quay 1 giây, đo nó quay được bao nhiêu độ rồi điền vào.',
+        ),
         el('span', { class: 'font-bold text-sm' }, 'FQBN'),
         fqbn,
-        el('span', { class: 'font-bold text-sm' }, 'Python'),
+        el('span', { class: 'font-bold text-sm', title: 'Chỉ dùng khi không tự cài được esptool' }, 'Python (dự phòng)'),
         python,
       ),
     ),
@@ -247,5 +270,9 @@ export async function boardSettingsDialog(board) {
     rgbPin: pin('rgb', board.rgbPin),
     fqbn: fqbn.value.trim() || board.fqbn,
     python: python.value.trim() || board.python,
+    servo360: {
+      speed: Math.min(100, Math.max(10, parseInt(s360Speed.value, 10) || s360.speed)),
+      degPerSec: Math.min(3000, Math.max(10, parseFloat(s360Dps.value) || s360.degPerSec)),
+    },
   }
 }

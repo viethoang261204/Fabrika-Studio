@@ -224,6 +224,28 @@ function defineBlocks() {
     args0: [port('PORT', 'S2'), value('ANGLE')],
     extensions: ['colours_fabrika_io', 'shape_statement'],
   })
+  block('fabrika_servo360', {
+    message0: 'quay servo 360° cổng %1 tốc độ %2 %%',
+    args0: [port('PORT', 'S2'), value('SPEED')],
+    extensions: ['colours_fabrika_io', 'shape_statement'],
+  })
+  block('fabrika_servo360_for', {
+    message0: 'quay servo 360° cổng %1 tốc độ %2 %% trong %3 giây',
+    args0: [port('PORT', 'S2'), value('SPEED'), value('SECS')],
+    tooltip: 'Quay rồi tự dừng. Tốc độ âm = quay ngược.',
+    extensions: ['colours_fabrika_io', 'shape_statement'],
+  })
+  block('fabrika_servo360_turn', {
+    message0: 'quay servo 360° cổng %1 một góc %2 °',
+    args0: [port('PORT', 'S2'), value('DEGREES')],
+    tooltip: 'Quay khoảng chừng ấy độ rồi dừng (ước lượng theo thời gian). Số âm = quay ngược. Chỉnh độ chính xác ở Cấu hình mạch → Nâng cao.',
+    extensions: ['colours_fabrika_io', 'shape_statement'],
+  })
+  block('fabrika_servo_stop', {
+    message0: 'dừng servo cổng %1',
+    args0: [port('PORT', 'S2')],
+    extensions: ['colours_fabrika_io', 'shape_statement'],
+  })
   block('fabrika_rgb_led', {
     message0: 'đèn RGB 🔴 %1 🟢 %2 🔵 %3',
     args0: [value('R'), value('G'), value('B')],
