@@ -217,6 +217,89 @@ function findMicroPythonFirmware() {
   return bin ? path.join(dir, bin) : null
 }
 
+// ---------------------------------------------------------------- esptool (tự cài, không cần Python)
+// Dùng bản esptool chạy độc lập của Espressif. Thứ tự tìm: kèm trong bộ cài → đã tải về trước đó →
+// tự tải từ GitHub (lần đầu) → cuối cùng mới dùng "python -m esptool".
+const ESPTOOL_VERSION = 'v5.7.0'
+const ESPTOOL_EXE = process.platform === 'win32' ? 'esptool.exe' : 'esptool'
+
+function esptoolTarget() {
+  const arm = process.arch === 'arm64'
+  if (process.platform === 'win32') return { name: 'windows-amd64', ext: 'zip' }
+  if (process.platform === 'darwin') return { name: arm ? 'macos-arm64' : 'macos-amd64', ext: 'tar.gz' }
+  return { name: arm ? 'linux-aarch64' : 'linux-amd64', ext: 'tar.gz' }
+}
+
+const esptoolUserDir = () => path.join(app.getPath('userData'), 'tools', 'esptool', ESPTOOL_VERSION)
+
+function findEsptool() {
+  const candidates = [
+    path.join(RES, 'tools', 'esptool', ESPTOOL_EXE), // kèm trong bộ cài
+    path.join(ROOT, 'tools', 'esptool', `${process.platform}-${process.arch}`, ESPTOOL_EXE), // khi chạy từ mã nguồn
+    path.join(esptoolUserDir(), ESPTOOL_EXE), // đã tự tải trước đó
+  ]
+  return candidates.find((f) => fs.existsSync(f)) || null
+}
+
+async function downloadEsptool() {
+  const { name, ext } = esptoolTarget()
+  const url = `https://github.com/espressif/esptool/releases/download/${ESPTOOL_VERSION}/esptool-${ESPTOOL_VERSION}-${name}.${ext}`
+  const dest = esptoolUserDir()
+  const tmp = path.join(app.getPath('temp'), `fabrika-esptool-${Date.now()}`)
+  fs.mkdirSync(tmp, { recursive: true })
+  try {
+    send('task:log', `📦 Lần đầu dùng: đang tự cài công cụ nạp mạch (esptool ${ESPTOOL_VERSION})…\n`)
+    const res = await fetch(url)
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
+    const total = Number(res.headers.get('content-length')) || 0
+    const chunks = []
+    let got = 0
+    let shown = 0
+    for await (const chunk of res.body) {
+      chunks.push(chunk)
+      got += chunk.length
+      const pct = total ? Math.floor((got / total) * 100) : 0
+      if (pct >= shown + 20) {
+        shown = pct - (pct % 20)
+        send('task:log', `   … ${shown}%\n`)
+      }
+    }
+    const archive = path.join(tmp, `esptool.${ext}`)
+    fs.writeFileSync(archive, Buffer.concat(chunks))
+    // tar có sẵn trên Windows 10+ (đọc được cả .zip) và macOS/Linux
+    const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
+    await new Promise((resolve, reject) => {
+      const child = spawn(tar, ['-xf', archive, '-C', tmp], { windowsHide: true })
+      child.on('error', reject)
+      child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`giải nén lỗi (mã ${code})`))))
+    })
+    const exe = path.join(tmp, `esptool-${name}`, ESPTOOL_EXE)
+    if (!fs.existsSync(exe)) throw new Error('không thấy esptool trong gói tải về')
+    fs.mkdirSync(dest, { recursive: true })
+    fs.copyFileSync(exe, path.join(dest, ESPTOOL_EXE))
+    fs.chmodSync(path.join(dest, ESPTOOL_EXE), 0o755)
+    send('task:log', '✓ Đã cài esptool.\n')
+    return path.join(dest, ESPTOOL_EXE)
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
+let esptoolDownload = null
+/** Trả về { cmd, pre }: lệnh esptool và các tham số đứng trước (với Python là -m esptool). */
+async function ensureEsptool(python) {
+  const found = findEsptool()
+  if (found) return { cmd: found, pre: [] }
+  try {
+    esptoolDownload ??= downloadEsptool()
+    return { cmd: await esptoolDownload, pre: [] }
+  } catch (err) {
+    esptoolDownload = null
+    send('task:log', `⚠ Không tự tải được esptool (${err.message}). Thử dùng Python có sẵn trên máy…\n`)
+    return { cmd: python || (process.platform === 'win32' ? 'python' : 'python3'), pre: ['-m', 'esptool'] }
+  }
+}
+
 /** Chạy một lệnh, gửi từng dòng log về giao diện. */
 function runTask(cmd, args, opts = {}) {
   return new Promise((resolve, reject) => {
@@ -246,6 +329,7 @@ ipcMain.handle('tools:status', () => {
   return {
     arduinoCli: cli !== 'arduino-cli' ? cli : null,
     micropythonFirmware: findMicroPythonFirmware(),
+    esptool: findEsptool(),
   }
 })
 
@@ -295,10 +379,10 @@ function parseChipInfo(text) {
 ipcMain.handle('board:identify', async (_e, { portPath, python }) => {
   if (task) return null
   await closePort()
-  const py = python || (process.platform === 'win32' ? 'python' : 'python3')
+  const esp = await ensureEsptool(python)
   const out = await new Promise((resolve) => {
     let text = ''
-    const child = spawn(py, ['-m', 'esptool', '--port', portPath, 'flash-id'], { windowsHide: true })
+    const child = spawn(esp.cmd, [...esp.pre, '--port', portPath, 'flash-id'], { windowsHide: true })
     const timer = setTimeout(() => child.kill(), 20000)
     child.stdout.on('data', (d) => (text += d))
     child.stderr.on('data', (d) => (text += d))
@@ -316,9 +400,9 @@ ipcMain.handle('micropython:flash', async (_e, { portPath, python }) => {
   const fw = findMicroPythonFirmware()
   if (!fw) throw new Error('Chưa có firmware MicroPython. Hãy chạy: npm run setup')
   await closePort()
-  const py = python || (process.platform === 'win32' ? 'python' : 'python3')
-  await runTask(py, ['-m', 'esptool', '--chip', 'esp32s3', '--port', portPath, 'erase-flash'])
-  await runTask(py, ['-m', 'esptool', '--chip', 'esp32s3', '--port', portPath, 'write-flash', '0', fw])
+  const esp = await ensureEsptool(python)
+  await runTask(esp.cmd, [...esp.pre, '--chip', 'esp32s3', '--port', portPath, 'erase-flash'])
+  await runTask(esp.cmd, [...esp.pre, '--chip', 'esp32s3', '--port', portPath, 'write-flash', '0', fw])
 })
 
 // ---------------------------------------------------------------- Tệp dự án
@@ -349,7 +433,14 @@ ipcMain.handle('file:open', async (_e, { kind }) => {
 })
 
 // ---------------------------------------------------------------- Vòng đời
-app.whenReady().then(createWindow)
+app.whenReady().then(() => {
+  createWindow()
+  // Chưa có esptool thì tải ngầm ngay từ đầu, để lúc cần nạp mạch là dùng được luôn
+  if (!findEsptool() && !process.argv.some((a) => a.startsWith('--screenshot='))) {
+    esptoolDownload ??= downloadEsptool()
+    esptoolDownload.catch(() => (esptoolDownload = null))
+  }
+})
 app.on('window-all-closed', async () => {
   await closePort()
   if (task) task.kill()

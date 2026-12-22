@@ -11,7 +11,7 @@ Vào [Releases](https://github.com/viethoang261204/Fabrika-Studio/releases) đ�
 - **Windows**: `FabrikaStudio-Setup-x.y.z.exe`
 - **macOS**: `FabrikaStudio-x.y.z-arm64.dmg` (Mac chip M) hoặc `FabrikaStudio-x.y.z-x64.dmg` (Mac Intel). Ứng dụng chưa ký số, lần đầu mở hãy chuột phải vào app → **Open**.
 
-Để nạp Python/firmware cần cài Python và `pip install esptool`. Để nạp C cần `arduino-cli` có core `esp32:esp32`.
+Không cần cài Python: bộ cài đã kèm sẵn **esptool** (công cụ nạp firmware). Nếu thiếu, app tự tải về ở lần mở đầu tiên. Để nạp C cần `arduino-cli` có core `esp32:esp32`.
 
 
 Nền tảng lập trình của Fabrika cho mạch **ESP32-S3**: **Khối lệnh** (dựa trên `scratch-blocks` của Scratch), **Python** (MicroPython) và **C** (Arduino), kết nối qua **USB** hoặc **Bluetooth LE**.

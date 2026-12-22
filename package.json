@@ -1,7 +1,7 @@
 {
   "name": "fabrika-studio",
   "productName": "FabrikaStudio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "FabrikaStudio – lập trình Khối lệnh, Python và C cho mạch ESP32. Made by VietHoang",
   "main": "electron/main.cjs",
   "scripts": {
@@ -10,8 +10,9 @@
     "dev": "electron . --dev",
     "setup": "node scripts/setup-toolchain.mjs",
     "test": "node --test tests/*.test.mjs",
-    "dist:win": "vite build && electron-builder --win",
-    "dist:mac": "vite build && electron-builder --mac"
+    "dist:win": "node scripts/fetch-esptool.mjs win32-x64 && vite build && electron-builder --win",
+    "dist:mac": "node scripts/fetch-esptool.mjs darwin-arm64 darwin-x64 && vite build && electron-builder --mac",
+    "esptool": "node scripts/fetch-esptool.mjs"
   },
   "license": "Apache-2.0",
   "type": "commonjs",
@@ -59,8 +60,14 @@
         "from": "tools",
         "to": "tools",
         "filter": [
-          "**/*"
+          "**/*",
+          "!esptool/**",
+          ".gitkeep"
         ]
+      },
+      {
+        "from": "tools/esptool/${platform}-${arch}",
+        "to": "tools/esptool"
       }
     ],
     "win": {
