@@ -739,6 +739,10 @@ body {
   fill: #f6f7fb !important;
   fill-opacity: 1 !important;
 }
+/* Khay khối lệnh nới rộng khi di chuột vào (xem setupFlyoutHoverExpand) */
+.blocklyFlyout.flyout-expanded {
+  filter: drop-shadow(6px 0 10px rgba(40, 30, 90, 0.18));
+}
 .blocklyFlyoutLabelText {
   font-family: 'Nunito', sans-serif !important;
   font-weight: 900 !important;

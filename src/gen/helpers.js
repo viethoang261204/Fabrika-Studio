@@ -2,6 +2,11 @@
 // Mỗi mục: { deps?: string[], imports?: string[], code: string | (board) => string }
 // imports dạng 'module' hoặc 'machine.Pin' (gộp thành `from machine import ...`).
 
+// Thông số servo 360° (cấu hình cũ có thể thiếu trường → lấy mặc định)
+const s360 = (board) => ({ degPerSec: 300, center: 1500, span: 200, ...board.servo360 })
+// Khối "quay một góc" luôn quay hết tốc độ bằng xung lệch cố định này (giống bản đầu – số °/giây đã đo vẫn đúng)
+const TURN_US = 250
+
 export const PY_HELPERS = {
   str: {
     code: `def _fab_str(v):
@@ -94,15 +99,18 @@ def _fab_servo360(pin, speed):
     if speed == 0:
         _fab_release(pin)
     else:
-        _fab_pwm_raw(pin, int((1500 + speed * 5) * 65535 / 20000), 50)
+        # ${s360(board).center}µs = đứng yên, ±${s360(board).span}µs = nhanh nhất (servo 360° rẻ bão hoà rất sớm)
+        _fab_pwm_raw(pin, int((${s360(board).center} + speed * ${s360(board).span / 100}) * 65535 / 20000), 50)
 
 def _fab_servo360_turn(pin, deg):
-    # Ước lượng: quay ở tốc độ ${board.servo360.speed}% được khoảng ${board.servo360.degPerSec}°/giây
+    # Ước lượng theo thời gian: quay hết tốc độ (xung lệch ${TURN_US}µs – servo bão hoà nên tốc độ ổn định)
+    # được khoảng ${s360(board).degPerSec}°/giây. Không phụ thuộc ô "nhanh nhất ±µs".
     if deg == 0:
         return
-    _fab_servo360(pin, ${board.servo360.speed} if deg > 0 else -${board.servo360.speed})
-    time.sleep(abs(deg) / ${board.servo360.degPerSec})
-    _fab_servo360(pin, 0)`,
+    us = ${s360(board).center} + (${TURN_US} if deg > 0 else -${TURN_US})
+    _fab_pwm_raw(pin, int(us * 65535 / 20000), 50)
+    time.sleep(abs(deg) / ${s360(board).degPerSec})
+    _fab_release(pin)`,
   },
   rgb: {
     imports: ['machine.Pin', 'neopixel'],
@@ -207,13 +215,15 @@ void fab_servo_stop(int pin) {
 void fab_servo360(int pin, double speed) {
   speed = constrain(speed, -100.0, 100.0);
   if (speed == 0) fab_servo_stop(pin);
-  else fab_servo_us(pin, (uint32_t)(1500 + speed * 5));
+  // ${s360(board).center}µs = đứng yên, ±${s360(board).span}µs = nhanh nhất (servo 360° rẻ bão hoà rất sớm)
+  else fab_servo_us(pin, (uint32_t)(${s360(board).center} + speed * ${s360(board).span / 100}));
 }
-// Ước lượng: quay ở tốc độ ${board.servo360.speed}% được khoảng ${board.servo360.degPerSec}°/giây
+// Ước lượng theo thời gian: quay hết tốc độ (xung lệch ${TURN_US}µs – servo bão hoà nên tốc độ ổn định)
+// được khoảng ${s360(board).degPerSec}°/giây. Không phụ thuộc ô "nhanh nhất ±µs".
 void fab_servo360_turn(int pin, double deg) {
   if (deg == 0) return;
-  fab_servo360(pin, deg > 0 ? ${board.servo360.speed} : -${board.servo360.speed});
-  delay((unsigned long)(fabs(deg) * 1000.0 / ${board.servo360.degPerSec}));
+  fab_servo_us(pin, ${s360(board).center} + (deg > 0 ? ${TURN_US} : -${TURN_US}));
+  delay((unsigned long)(fabs(deg) * 1000.0 / ${s360(board).degPerSec}));
   fab_servo_stop(pin);
 }`,
   },

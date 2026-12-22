@@ -8,6 +8,7 @@
     "build": "vite build",
     "start": "vite build && electron .",
     "dev": "electron . --dev",
+    "watch": "node scripts/watch.mjs",
     "setup": "node scripts/setup-toolchain.mjs",
     "test": "node --test tests/*.test.mjs",
     "dist:win": "node scripts/fetch-esptool.mjs win32-x64 && vite build && electron-builder --win",

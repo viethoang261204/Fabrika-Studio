@@ -186,8 +186,9 @@ export async function boardSettingsDialog(board) {
   const python = el('input', { type: 'text', value: board.python, class: 'input input-sm w-full font-mono' })
   const s360 = board.servo360 || DEFAULT_BOARD.servo360
   const smallNum = (value, min, max) => el('input', { type: 'number', min, max, value: String(value), class: 'input input-sm w-20 font-bold text-center' })
-  const s360Speed = smallNum(s360.speed, '10', '100')
   const s360Dps = smallNum(s360.degPerSec, '10', '3000')
+  const s360Center = smallNum(s360.center ?? 1500, '1000', '2000')
+  const s360Span = smallNum(s360.span ?? 200, '20', '1000')
 
   // Một dòng trong danh sách cổng: [huy hiệu cổng] [mô tả cắm gì] [ô số chân GPIO]
   const pinBox = (key, value) => el('label', { class: 'flex items-center gap-1 text-xs font-bold opacity-80' }, 'GPIO', numInput(key, value))
@@ -230,9 +231,7 @@ export async function boardSettingsDialog(board) {
         el(
           'div',
           { class: 'flex flex-wrap items-center gap-2 text-xs font-bold' },
-          'quay ở tốc độ',
-          s360Speed,
-          '% được',
+          'quay hết tốc độ được',
           s360Dps,
           '° mỗi giây',
         ),
@@ -241,6 +240,22 @@ export async function boardSettingsDialog(board) {
           'span',
           { class: 'text-xs opacity-60 whitespace-normal' },
           'Chỉnh để khối "quay servo 360° một góc" quay đúng hơn: cho servo quay 1 giây, đo nó quay được bao nhiêu độ rồi điền vào.',
+        ),
+        el('span', { class: 'font-bold text-sm' }, 'Xung servo 360°'),
+        el(
+          'div',
+          { class: 'flex flex-wrap items-center gap-2 text-xs font-bold' },
+          'đứng yên',
+          s360Center,
+          'µs, nhanh nhất ±',
+          s360Span,
+          'µs',
+        ),
+        el('span'),
+        el(
+          'span',
+          { class: 'text-xs opacity-60 whitespace-normal' },
+          'Tốc độ 30% với 100% mà quay như nhau → giảm "nhanh nhất" (vd 120). Tốc độ thấp mà không quay → tăng lên.',
         ),
         el('span', { class: 'font-bold text-sm' }, 'FQBN'),
         fqbn,
@@ -271,8 +286,9 @@ export async function boardSettingsDialog(board) {
     fqbn: fqbn.value.trim() || board.fqbn,
     python: python.value.trim() || board.python,
     servo360: {
-      speed: Math.min(100, Math.max(10, parseInt(s360Speed.value, 10) || s360.speed)),
       degPerSec: Math.min(3000, Math.max(10, parseFloat(s360Dps.value) || s360.degPerSec)),
+      center: Math.min(2000, Math.max(1000, parseInt(s360Center.value, 10) || 1500)),
+      span: Math.min(1000, Math.max(20, parseInt(s360Span.value, 10) || 200)),
     },
   }
 }

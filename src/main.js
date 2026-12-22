@@ -100,6 +100,39 @@ function paintToolbox() {
 }
 paintToolbox()
 
+/**
+ * Khay khối lệnh của Scratch rộng cố định 250px nên khối dài (vd "quay servo 360° … trong … giây") bị cắt.
+ * Di chuột vào khay → khay nới rộng đè lên vùng lập trình cho thấy trọn khối; chuột rời đi → thu lại.
+ */
+function setupFlyoutHoverExpand() {
+  const flyout = workspace.getFlyout()
+  const svg = flyout?.svgGroup_
+  if (!svg) return
+  let expanded = false
+  const neededWidth = () => {
+    const fws = flyout.getWorkspace()
+    const right = Math.max(0, ...fws.getTopBlocks(false).map((b) => b.getBoundingRectangle().right))
+    return Math.ceil(right * fws.scale - fws.scrollX + 16)
+  }
+  const expand = () => {
+    const width = neededWidth()
+    if (width <= flyout.getWidth()) return
+    expanded = true
+    flyout.setBackgroundPath(width - flyout.CORNER_RADIUS, flyout.getHeight() - 2 * flyout.CORNER_RADIUS)
+    flyout.positionAt_(width, flyout.getHeight(), flyout.getX(), flyout.getY())
+    svg.classList.add('flyout-expanded')
+  }
+  const collapse = () => {
+    if (!expanded) return
+    expanded = false
+    svg.classList.remove('flyout-expanded')
+    flyout.position()
+  }
+  svg.addEventListener('mouseenter', expand)
+  svg.addEventListener('mouseleave', collapse)
+}
+setupFlyoutHoverExpand()
+
 function loadBlocksXml(text) {
   workspace.clear()
   if (!text) return
@@ -433,6 +466,16 @@ async function connect() {
     sysLine('🔌 Đã ngắt kết nối. Fabi đi ngủ đây… 💤')
     updateButtons()
   })
+  conn.onStatus?.((st) => {
+    if (state.conn !== conn) return
+    if (st === 'reconnecting') {
+      setStatus('Bluetooth · đang nối lại…', 'busy')
+      sysLine('📡 Mạch vừa khởi động lại / mất sóng – đang tự nối lại Bluetooth…')
+    } else {
+      setStatus('Bluetooth · sẵn sàng!', 'on')
+      sysLine('✅ Đã nối lại Bluetooth!', 'ok')
+    }
+  })
   sysLine(`🔗 Đã kết nối ${conn.label}! Đang hỏi thăm mạch…`)
   setStatus(`Đã kết nối ${conn.kind === 'ble' ? 'Bluetooth' : 'USB'}`, 'busy')
   updateButtons()
@@ -579,18 +622,25 @@ async function upload() {
   if (lang === 'c') return buildAndUploadC(code)
   if (!state.mpy || !state.firmware) return toast('Hãy kết nối mạch (đã cài firmware Fabrika) trước nhé!', true)
   showConsole('serial')
-  setTask('Đang nạp chương trình vào mạch…')
+  const viaBle = state.conn.kind === 'ble'
+  setTask(viaBle ? 'Đang nạp qua Bluetooth…' : 'Đang nạp chương trình vào mạch…')
+  const t0 = Date.now()
+  let ok = false
   try {
     await state.mpy.writeFile('main.py', code)
-    sysLine('🎉 Đã nạp xong! Từ giờ mỗi lần bật mạch, chương trình sẽ tự chạy.', 'ok')
+    sysLine(`🎉 Đã nạp xong (${((Date.now() - t0) / 1000).toFixed(1)} giây)! Từ giờ mỗi lần bật mạch, chương trình sẽ tự chạy.`, 'ok')
     celebrate()
-    await state.mpy.softReset()
+    ok = true
+    // USB: khởi động lại mềm để chạy main.py. Bluetooth: khởi động lại sẽ tắt Bluetooth (rớt kết nối),
+    // nên chạy luôn chương trình vừa nạp ngay trên kết nối hiện tại.
+    if (!viaBle) await state.mpy.softReset()
   } catch (err) {
     sysLine(errMsg(err), 'err')
     toast(errMsg(err), true)
   } finally {
     setTask(null)
   }
+  if (ok && viaBle) run()
 }
 
 async function stop() {
