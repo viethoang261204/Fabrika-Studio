@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="vi" data-theme="fabrika">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; media-src 'self' data:"
+    />
+    <title>FabrikaStudio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="app">
+    <!-- ============================================================ Thanh trên -->
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="./brand/fabrika-header-nen-xanh.svg" alt="Fabrika" draggable="false" />
+        <span class="brand-name">Studio</span>
+        <span class="brand-sep"></span>
+        <span id="headerBoard" class="brand-board">ESP32</span>
+      </div>
+
+      <div role="tablist" class="modes">
+        <button role="tab" class="mode-btn active" data-mode="blocks" data-tip="Lập trình bằng khối lệnh kéo thả"><i data-lucide="puzzle"></i><span>Khối lệnh</span></button>
+        <button role="tab" class="mode-btn" data-mode="python" data-tip="Lập trình bằng Python (MicroPython)"><i data-lucide="code-xml"></i><span>Python</span></button>
+        <button role="tab" class="mode-btn" data-mode="c" data-tip="Lập trình bằng C (Arduino)"><i data-lucide="cpu"></i><span>C</span></button>
+      </div>
+
+      <div class="top-actions">
+        <button data-tip="Cài firmware Fabrika (MicroPython + Bluetooth)" id="firmwareBtn" class="top-btn"><i data-lucide="sparkles"></i><span class="lbl">Firmware</span></button>
+        <button data-tip="Cấu hình chân cắm của mạch" id="settingsBtn" class="top-btn square"><i data-lucide="settings"></i></button>
+      </div>
+    </header>
+
+    <!-- ============================================================ Panel mạch (trái) -->
+    <aside class="side">
+      <section class="board-card">
+        <div id="boardView" class="board-view"></div>
+        <div class="board-info">
+          <div class="board-title">
+            <i data-lucide="cpu"></i>
+            <span id="boardName">Chưa có mạch</span>
+          </div>
+          <span id="status" class="conn-status" data-state="off">Chưa kết nối</span>
+          <div id="boardChips" class="board-chips"></div>
+        </div>
+      </section>
+
+      <section class="connect-row">
+        <select id="portSelect" class="select select-sm" data-tip="Chọn cổng USB hoặc Bluetooth"></select>
+        <button data-tip="Quét lại cổng" id="refreshBtn" class="btn btn-sm btn-square btn-ghost"><i data-lucide="refresh-cw"></i></button>
+        <button id="connectBtn" class="btn btn-sm btn-info">
+          <i data-lucide="plug" class="ic-connect"></i><i data-lucide="unplug" class="ic-disconnect hidden"></i><span>Kết nối</span>
+        </button>
+      </section>
+
+      <section class="sim-toolbar">
+        <button data-tip="Chạy chương trình (F5)" id="runBtn" class="sim-btn run"><i data-lucide="play" class="fill-current"></i><span>Chạy</span></button>
+        <button data-tip="Dừng chương trình" id="stopBtn" class="sim-btn stop"><i data-lucide="square" class="fill-current"></i><span>Dừng</span></button>
+        <button data-tip="Khởi động lại mạch" id="resetBtn" class="sim-btn"><i data-lucide="rotate-ccw"></i><span>Khởi động lại</span></button>
+      </section>
+
+      <section class="console">
+        <div class="console-head">
+          <button class="console-tab active" data-console="serial"><i data-lucide="terminal"></i>Serial</button>
+          <button class="console-tab" data-console="log"><i data-lucide="scroll-text"></i>Nhật ký nạp</button>
+          <div class="flex-1"></div>
+          <button data-tip="Xoá màn hình" id="clearBtn" class="console-icon"><i data-lucide="eraser"></i></button>
+        </div>
+        <div id="taskState" class="task-state"></div>
+        <pre id="serialOut" class="console-out active"></pre>
+        <pre id="logOut" class="console-out"></pre>
+        <form id="replForm" class="repl">
+          <span class="prompt">&gt;&gt;&gt;</span>
+          <input id="replInput" autocomplete="off" spellcheck="false" placeholder="Gõ lệnh Python rồi Enter…" />
+        </form>
+      </section>
+    </aside>
+
+    <!-- ============================================================ Vùng làm việc -->
+    <main class="work">
+      <section id="view-blocks" class="view active">
+        <div id="blocklyDiv"></div>
+      </section>
+
+      <section id="view-python" class="view">
+        <div class="panel-head">
+          <i data-lucide="code-xml"></i><span>main.py</span>
+          <span class="tag ml-auto">MicroPython</span>
+          <span class="tag">F5 để chạy</span>
+        </div>
+        <div id="pythonEditor" class="editor"></div>
+      </section>
+
+      <section id="view-c" class="view">
+        <div class="panel-head">
+          <i data-lucide="cpu"></i><span>fabrika.ino</span>
+          <span class="tag ml-auto">C/C++ Arduino</span>
+          <span class="tag">nạp qua cáp USB</span>
+        </div>
+        <div id="cEditor" class="editor"></div>
+      </section>
+    </main>
+
+    <!-- ============================================================ Thanh dưới -->
+    <footer class="bottombar">
+      <div class="upload-slot">
+        <button data-tip="Nạp vào mạch – tự chạy cả khi rút USB" id="uploadBtn" class="upload-btn"><i data-lucide="download"></i><span>Nạp vào mạch</span></button>
+      </div>
+
+      <div class="project">
+        <input id="projectName" class="project-name" spellcheck="false" maxlength="60" placeholder="Tên dự án" data-tip="Tên dự án" />
+        <button data-tip="Lưu dự án (Ctrl+S)" id="saveBtn" class="bar-btn"><i data-lucide="save"></i></button>
+        <button data-tip="Mở dự án (Ctrl+O)" id="openBtn" class="bar-btn"><i data-lucide="folder-open"></i></button>
+        <button data-tip="Dự án mới" id="newBtn" class="bar-btn"><i data-lucide="file-plus"></i></button>
+      </div>
+
+      <div class="flex-1"></div>
+
+      <div class="blocks-tools">
+        <span class="bar-label">Chạy bằng</span>
+        <select id="blocksLang" class="select select-sm" data-tip="Khối lệnh sẽ được chạy bằng ngôn ngữ này">
+          <option value="python">Python</option>
+          <option value="c">C (Arduino)</option>
+        </select>
+        <button data-tip="Chuyển khối lệnh thành mã để sửa" id="copyToEditor" class="bar-btn wide"><i data-lucide="pencil"></i><span>Sửa mã</span></button>
+      </div>
+
+      <div class="bar-group">
+        <button data-tip="Hoàn tác (Ctrl+Z)" id="undoBtn" class="bar-btn"><i data-lucide="undo-2"></i></button>
+        <button data-tip="Làm lại (Ctrl+Y)" id="redoBtn" class="bar-btn"><i data-lucide="redo-2"></i></button>
+      </div>
+      <div class="bar-group zoom-group">
+        <button data-tip="Thu nhỏ" id="zoomOutBtn" class="bar-btn"><i data-lucide="minus"></i></button>
+        <button data-tip="Phóng to" id="zoomInBtn" class="bar-btn"><i data-lucide="plus"></i></button>
+      </div>
+    </footer>
+
+    <div id="modalRoot"></div>
+    <div id="toastRoot" class="toast toast-end toast-bottom z-[1100]"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

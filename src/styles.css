@@ -1,0 +1,1016 @@
+/* Fabrika – giao diện kiểu MakeCode: vuông vức, gọn gàng. Tailwind CSS v4 + daisyUI 5 */
+@import 'tailwindcss' source('./');
+@plugin "daisyui" {
+  themes: false;
+}
+
+@plugin "daisyui/theme" {
+  name: 'fabrika';
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f3f5f9;
+  --color-base-300: #dde2ea;
+  --color-base-content: #2b3040;
+  --color-primary: #ff6b3d;
+  --color-primary-content: #ffffff;
+  --color-secondary: #7a5cff;
+  --color-secondary-content: #ffffff;
+  --color-accent: #ffd166;
+  --color-accent-content: #5a3e00;
+  --color-neutral: #262b3d;
+  --color-neutral-content: #e5e8f2;
+  --color-info: #3c6fe0;
+  --color-info-content: #ffffff;
+  --color-success: #23a85c;
+  --color-success-content: #ffffff;
+  --color-warning: #f2a900;
+  --color-warning-content: #3d2a00;
+  --color-error: #e5484d;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.375rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: 'Nunito', 'Segoe UI', sans-serif;
+}
+
+/* ---------------------------------------------------------------- Bố cục */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+.app {
+  --header: #3454d1;
+  --header-dark: #2a45b0;
+  --side-w: clamp(300px, 24vw, 360px);
+  --line: #dde2ea;
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  grid-template-rows: 48px minmax(0, 1fr) 54px;
+  grid-template-areas:
+    'top top'
+    'side work'
+    'bar bar';
+  font-weight: 600;
+  background: var(--color-base-200);
+}
+[data-lucide],
+.lucide {
+  width: 1.1em;
+  height: 1.1em;
+  stroke-width: 2.4;
+  flex: none;
+}
+.btn {
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------- Thanh trên */
+.topbar {
+  grid-area: top;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px 0 6px;
+  background: var(--header);
+  color: #fff;
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.brand-logo {
+  height: 32px;
+  width: auto;
+  flex: none;
+  margin-left: 8px;
+  user-select: none;
+}
+.brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  margin-left: -2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+}
+.brand-sep {
+  width: 1px;
+  height: 22px;
+  background: rgb(255 255 255 / 0.35);
+  flex: none;
+}
+.brand-board {
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.modes {
+  display: flex;
+  background: var(--header-dark);
+  padding: 3px;
+  border-radius: 999px;
+  gap: 2px;
+}
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.85);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mode-btn:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.mode-btn.active {
+  background: #fff;
+  color: var(--header);
+}
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.top-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #fff;
+  cursor: pointer;
+}
+.top-btn.square {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.top-btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.15);
+}
+.top-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------- Panel mạch */
+.side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #e9edf5;
+  border-right: 1px solid var(--line);
+}
+.board-card {
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.board-view {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 8px;
+}
+.board-svg {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  display: block;
+  transition: filter 0.3s;
+}
+.board-off {
+  filter: grayscale(1) opacity(0.55);
+}
+.board-glow {
+  opacity: 0;
+}
+.board-glow.led-on,
+.board-glow.led-run {
+  opacity: 1;
+}
+.board-led.led-on {
+  fill: #7cf3ff;
+}
+.board-led.led-run {
+  animation: rgb-cycle 1.2s linear infinite;
+}
+.board-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 900;
+  color: #1f2433;
+  min-width: 0;
+}
+.board-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-title .lucide {
+  color: var(--header);
+}
+.board-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.board-chips:empty {
+  display: none;
+}
+.chip {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: #4a5168;
+  white-space: nowrap;
+}
+.chip.accent {
+  background: #e7ecff;
+  border-color: #c9d3fb;
+  color: var(--header);
+}
+
+.conn-status {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #7a8197;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conn-status::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: #b5bccc;
+  vertical-align: 1px;
+}
+.conn-status[data-state='on'] {
+  color: var(--color-success);
+}
+.conn-status[data-state='on']::before {
+  background: var(--color-success);
+}
+.conn-status[data-state='warn'] {
+  color: #a47200;
+}
+.conn-status[data-state='warn']::before {
+  background: var(--color-warning);
+}
+.conn-status[data-state='busy']::before {
+  background: var(--color-info);
+  animation: pulse 1s infinite;
+}
+
+.connect-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.connect-row select {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.sim-toolbar {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.sim-btn {
+  flex: 1 1 auto;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  font-weight: 800;
+  font-size: 13px;
+  color: #3a4157;
+  cursor: pointer;
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+}
+.sim-btn:last-child {
+  border-right: none;
+}
+.sim-btn:hover:not(:disabled) {
+  background: #f1f4fa;
+}
+.sim-btn.run {
+  color: var(--color-success);
+}
+.sim-btn.stop {
+  color: var(--color-error);
+}
+.sim-btn:disabled {
+  color: #b3b9c7;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------- Bảng Serial */
+.console {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1e2230;
+  color: #e3e6f0;
+}
+.console-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 0 0;
+  background: #262b3d;
+}
+.console-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #9aa2bd;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.console-tab:hover {
+  color: #fff;
+}
+.console-tab.active {
+  color: #fff;
+  border-bottom-color: var(--color-primary);
+  background: #1e2230;
+}
+.console-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  color: #9aa2bd;
+  cursor: pointer;
+}
+.console-icon:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+}
+.task-state {
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #1e2230;
+  background: var(--color-accent);
+}
+.task-state:empty {
+  display: none;
+}
+.task-state:not(:empty)::before {
+  content: '⏳ ';
+}
+.console-out {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.console-out.active {
+  display: block;
+}
+.console-out .sys {
+  color: #9fc2ff;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+}
+.console-out .err {
+  color: #ff9e9e;
+  font-weight: 700;
+}
+.console-out .ok {
+  color: #8ff0b8;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+}
+.console-out::-webkit-scrollbar {
+  width: 8px;
+}
+.console-out::-webkit-scrollbar-thumb {
+  background: #444b66;
+}
+.repl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #171a25;
+  border-top: 1px solid #2d3246;
+}
+.repl .prompt {
+  font-family: Consolas, monospace;
+  color: #8ff0b8;
+  font-weight: 700;
+}
+#replInput {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-weight: 600;
+}
+#replInput::placeholder {
+  color: #646c8a;
+}
+
+/* ---------------------------------------------------------------- Vùng làm việc */
+.work {
+  grid-area: work;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  background: #fff;
+}
+.view {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+}
+.view.active {
+  display: flex;
+}
+#blocklyDiv {
+  position: absolute;
+  inset: 0;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  font-weight: 900;
+  background: #f6f7fb;
+  border-bottom: 1px solid var(--line);
+}
+.panel-head .lucide {
+  color: var(--header);
+}
+.tag {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: #5a6178;
+}
+.editor {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.editor .CodeMirror {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+
+/* ---------------------------------------------------------------- Thanh dưới */
+.bottombar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 10px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.upload-slot {
+  width: var(--side-w);
+  height: 100%;
+  flex: none;
+  padding: 7px 12px;
+  background: #e9edf5;
+  border-right: 1px solid var(--line);
+}
+.upload-btn {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.15);
+}
+.upload-btn:hover:not(:disabled) {
+  background: #f25a2b;
+}
+.upload-btn:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(1px);
+}
+.upload-btn:disabled {
+  background: #c7ccd8;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.project {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 36px;
+  min-width: 0;
+}
+.project-name {
+  width: 190px;
+  min-width: 80px;
+  height: 100%;
+  padding: 0 10px;
+  font-weight: 800;
+  font-size: 14px;
+  outline: none;
+  border-right: 1px solid var(--line);
+  border-radius: 4px 0 0 4px;
+}
+.project-name:focus {
+  box-shadow: inset 0 0 0 2px var(--header);
+}
+.project .bar-btn {
+  border-radius: 0;
+  height: 34px;
+  border-right: 1px solid var(--line);
+}
+.project .bar-btn:last-child {
+  border-right: none;
+}
+.bar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 13.5px;
+  color: #3a4157;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bar-btn:hover:not(:disabled) {
+  background: #eef1f7;
+}
+.bar-btn:disabled {
+  color: #b9bfcc;
+  cursor: not-allowed;
+}
+.bar-btn.wide {
+  border: 1px solid var(--line);
+  padding: 0 12px;
+}
+.bar-group {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.bar-group .bar-btn {
+  border-radius: 0;
+  height: 34px;
+}
+.bar-group .bar-btn + .bar-btn {
+  border-left: 1px solid var(--line);
+}
+.blocks-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.blocks-tools select {
+  width: auto;
+  font-weight: 800;
+}
+.bar-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #7a8197;
+  white-space: nowrap;
+}
+
+/* Màn hình hẹp */
+@media (max-width: 1180px) {
+  .top-btn .lbl,
+  .bar-label,
+  .brand-sep,
+  .brand-board {
+    display: none;
+  }
+  .project-name {
+    width: 130px;
+  }
+}
+@media (max-width: 980px) {
+  .mode-btn {
+    padding: 0 11px;
+  }
+  .bar-btn.wide span,
+  .sim-btn span {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Khối lệnh (Blockly) – toolbox dạng danh sách */
+.blocklyToolbox,
+.blocklyToolboxDiv {
+  background: #fff !important;
+  border-right: 1px solid var(--line);
+}
+.blocklyToolboxCategoryGroup {
+  width: 168px;
+  padding: 4px 0;
+}
+.blocklyToolboxCategory {
+  padding: 0 !important;
+  margin: 0 !important;
+  border-left: 5px solid var(--cat, #ccc);
+  color: #2b3040;
+}
+.blocklyToolboxCategory .blocklyTreeRowContentContainer {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px 0 10px;
+}
+.blocklyToolboxCategory:hover {
+  background: color-mix(in srgb, var(--cat, #ccc) 12%, #fff) !important;
+  color: #2b3040 !important;
+}
+.blocklyToolboxSelected,
+.blocklyToolboxCategory.blocklyToolboxSelected {
+  background: var(--cat, #ccc) !important;
+  color: #fff !important;
+}
+.blocklyToolboxSelected .categoryIconBubble {
+  filter: brightness(0) invert(1);
+}
+.blocklyToolboxCategoryLabel {
+  font-family: 'Nunito', sans-serif !important;
+  font-weight: 800;
+  font-size: 14px !important;
+  width: auto !important;
+  margin: 0 !important;
+  text-align: left !important;
+  color: inherit !important;
+  cursor: pointer !important;
+  white-space: nowrap;
+}
+.categoryIconBubble {
+  width: 22px !important;
+  height: 22px !important;
+  margin: 0 !important;
+  flex: none;
+}
+.blocklyMainBackground {
+  fill: #fff !important;
+}
+.blocklyFlyoutBackground {
+  fill: #f6f7fb !important;
+  fill-opacity: 1 !important;
+}
+.blocklyFlyoutLabelText {
+  font-family: 'Nunito', sans-serif !important;
+  font-weight: 900 !important;
+  fill: #4a5168 !important;
+}
+.blocklyHtmlInput {
+  font-family: 'Nunito', sans-serif !important;
+  font-weight: 800 !important;
+}
+.blocklyFlyoutButtonBackground {
+  fill: #fff !important;
+  stroke: #ff8c1a !important;
+  stroke-width: 1.5px;
+  rx: 4;
+}
+.blocklyFlyoutButton .blocklyText {
+  fill: #c25f00 !important;
+  font-weight: 900 !important;
+}
+.blocklyFlyoutButton:hover .blocklyFlyoutButtonBackground {
+  fill: #fff2e3 !important;
+}
+/* Preflight của Tailwind đặt svg/img thành block – trả lại cho Blockly */
+.blocklySvg,
+.blocklyWidgetDiv svg,
+.blocklyDropDownDiv svg {
+  display: inline;
+}
+
+/* ---------------------------------------------------------------- Trình soạn thảo mã (CodeMirror) */
+.CodeMirror {
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: var(--code-size, 14.5px);
+  line-height: 1.6;
+  color: #33385c;
+  background: #fff;
+}
+.CodeMirror-gutters {
+  background: #fcfaff;
+  border-right: 2px solid #f0ecfb;
+}
+.CodeMirror-linenumber {
+  color: #b5b1cf;
+  padding: 0 8px 0 6px;
+}
+.CodeMirror-activeline-background {
+  background: #fff8e6;
+}
+.CodeMirror-cursor {
+  border-left: 2px solid var(--color-primary);
+}
+.CodeMirror-selected,
+.CodeMirror-focused .CodeMirror-selected {
+  background: #ffe7d6 !important;
+}
+.cm-s-default .cm-keyword {
+  color: #a04fe0;
+  font-weight: 700;
+}
+.cm-s-default .cm-def,
+.cm-s-default .cm-variable-2 {
+  color: #2f7bea;
+}
+.cm-s-default .cm-builtin,
+.cm-s-default .cm-meta {
+  color: #e0538c;
+}
+.cm-s-default .cm-string {
+  color: #18a06b;
+}
+.cm-s-default .cm-number,
+.cm-s-default .cm-atom {
+  color: #f07a2b;
+}
+.cm-s-default .cm-comment {
+  color: #a09cc0;
+  font-style: italic;
+}
+.cm-s-default .cm-type,
+.cm-s-default .cm-variable-3 {
+  color: #0e9fb5;
+}
+.cm-s-default .cm-operator {
+  color: #7d82a8;
+}
+.CodeMirror-matchingbracket {
+  background: #fff1a8;
+  color: inherit !important;
+}
+
+
+/* ---------------------------------------------------------------- Hộp thoại & thông báo */
+.modal-box {
+  border: 1px solid var(--color-base-300);
+  padding-bottom: 0;
+}
+/* Nút của hộp thoại luôn nhìn thấy, kể cả khi nội dung dài phải cuộn */
+.modal-box .modal-action {
+  position: sticky;
+  bottom: 0;
+  margin-inline: -1.5rem;
+  padding: 0.9rem 1.5rem 1.2rem;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0), #fff 30%);
+}
+.modal-fabi {
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+.toast-fabi {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+#toastRoot {
+  bottom: 62px;
+}
+#toastRoot .alert {
+  animation: slide-up 0.25s cubic-bezier(0.3, 1.4, 0.6, 1);
+  font-weight: 800;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
+}
+
+/* ---------------------------------------------------------------- Fabi (linh vật) */
+.fabi {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.fabi-face {
+  transform-origin: 50px 53px;
+}
+.fabi-happy .fabi-face,
+.fabi-busy .fabi-face {
+  animation: blink 4s infinite;
+}
+.fabi-run,
+.fabi-wow {
+  animation: dance 0.6s ease-in-out infinite alternate;
+}
+.fabi-busy .fabi-bulb,
+.fabi-run .fabi-bulb {
+  animation: bulb 0.7s infinite alternate;
+}
+.fabi-oops {
+  animation: shake 0.4s 2;
+}
+.fabi-sleep {
+  animation: bob 4s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes dance {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg) translateY(-3px);
+  }
+}
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes bulb {
+  to {
+    fill: #ffd166;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+/* ---------------------------------------------------------------- Tooltip (Floating UI) */
+.fab-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2000;
+  max-width: 260px;
+  padding: 6px 11px;
+  border-radius: 4px;
+  background: #2f3557;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 0.12s,
+    transform 0.12s;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+}
+.fab-tooltip.visible {
+  opacity: 1;
+  transform: none;
+}
+.fab-tooltip-arrow {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+@keyframes rgb-cycle {
+  0% {
+    fill: #ff4d6d;
+  }
+  33% {
+    fill: #4dff88;
+  }
+  66% {
+    fill: #4d8bff;
+  }
+  100% {
+    fill: #ff4d6d;
+  }
+}
+
+/* Các lớp tiện ích bị CSS thường đè (Tailwind đặt utilities trong @layer) */
+.blocks-tools.hidden {
+  display: none;
+}
+.connect-row select {
+  padding-inline-start: 10px;
+  padding-inline-end: 1.9rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+@media (max-height: 760px) {
+  .board-svg {
+    max-width: 210px;
+  }
+  .board-card {
+    padding-top: 6px;
+  }
+}

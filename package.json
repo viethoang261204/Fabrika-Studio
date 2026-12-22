@@ -1,0 +1,109 @@
+{
+  "name": "fabrika-studio",
+  "productName": "FabrikaStudio",
+  "version": "1.0.0",
+  "description": "FabrikaStudio – lập trình Khối lệnh, Python và C cho mạch ESP32. Made by VietHoang",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "dev": "electron . --dev",
+    "setup": "node scripts/setup-toolchain.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "dist:win": "vite build && electron-builder --win",
+    "dist:mac": "vite build && electron-builder --mac"
+  },
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
+    "@fontsource/nunito": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "canvas-confetti": "^1.9.4",
+    "codemirror": "^5.65.21",
+    "daisyui": "^5.8.3",
+    "lucide": "^1.93.0",
+    "scratch-blocks": "^2.2.22",
+    "serialport": "^13.0.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.4.4"
+  },
+  "author": "VietHoang",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/viethoang261204/Fabrika-Studio.git"
+  },
+  "build": {
+    "appId": "vn.fabrika.studio",
+    "productName": "FabrikaStudio",
+    "copyright": "Made by VietHoang",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "firmware/bin",
+        "to": "firmware/bin"
+      },
+      {
+        "from": "tools",
+        "to": "tools",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "FabrikaStudio-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FabrikaStudio",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.education",
+      "artifactName": "FabrikaStudio-${version}-${arch}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "viethoang261204",
+      "repo": "Fabrika-Studio",
+      "releaseType": "release"
+    },
+    "npmRebuild": false
+  }
+}
