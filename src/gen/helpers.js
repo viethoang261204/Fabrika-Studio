@@ -2,10 +2,17 @@
 // Mỗi mục: { deps?: string[], imports?: string[], code: string | (board) => string }
 // imports dạng 'module' hoặc 'machine.Pin' (gộp thành `from machine import ...`).
 
+// Servo theo chuẩn thư viện Servo của Arduino để chạy giống hệt code Arduino/Thonny quen thuộc:
+//  - góc 0..180° ↔ xung 544..2400µs (Servo.write), 50Hz
+//  - servo 360°: quay hết tốc độ = 544µs / 2400µs (write(0) / write(180)), lệch rất xa điểm đứng yên nên
+//    cả hai chiều đều bão hoà → tốc độ xuôi/ngược như nhau dù điểm đứng yên của từng con hơi lệch
+//  - dừng = gửi xung đứng yên một lúc cho servo tự hãm, rồi mới ngắt xung (không để trôi theo quán tính,
+//    cũng không bò chậm nếu điểm đứng yên chưa chỉnh chuẩn)
+const SERVO_MIN_US = 544
+const SERVO_MAX_US = 2400
+const SERVO_BRAKE_MS = 200
 // Thông số servo 360° (cấu hình cũ có thể thiếu trường → lấy mặc định)
-const s360 = (board) => ({ degPerSec: 300, center: 1500, span: 200, ...board.servo360 })
-// Khối "quay một góc" luôn quay hết tốc độ bằng xung lệch cố định này (giống bản đầu – số °/giây đã đo vẫn đúng)
-const TURN_US = 250
+const s360 = (board) => ({ degPerSec: 360, center: 1500, span: 200, ...board.servo360 })
 
 export const PY_HELPERS = {
   str: {
@@ -36,6 +43,11 @@ def _fab_release(pin):
     cur = _fab_pwms.pop(pin, None)
     if cur:
         cur[0].deinit()
+
+def _fab_release_all():
+    # Tắt mọi xung PWM (servo, motor…) – chạy khi chương trình kết thúc hoặc bị bấm Dừng
+    for pin in list(_fab_pwms):
+        _fab_release(pin)
 
 def _fab_pwm(pin, percent):
     _fab_pwm_raw(pin, int(max(0, min(100, percent)) * 65535 / 100))
@@ -89,28 +101,34 @@ def _fab_analog(pin):
   },
   servo: {
     deps: ['io'],
-    code: (board) => `def _fab_servo(pin, angle):
-    us = 500 + max(0, min(180, angle)) * 2000 / 180
+    code: (board) => `def _fab_servo_us(pin, us):
     _fab_pwm_raw(pin, int(us * 65535 / 20000), 50)
+
+def _fab_servo(pin, angle):
+    # Giống Servo.write(angle) của Arduino: 0..180° ↔ ${SERVO_MIN_US}..${SERVO_MAX_US}µs
+    _fab_servo_us(pin, ${SERVO_MIN_US} + max(0, min(180, angle)) * ${SERVO_MAX_US - SERVO_MIN_US} / 180)
+
+def _fab_servo_stop(pin):
+    # Hãm bằng xung đứng yên (${s360(board).center}µs) rồi ngắt xung
+    _fab_servo_us(pin, ${s360(board).center})
+    time.sleep_ms(${SERVO_BRAKE_MS})
+    _fab_release(pin)
 
 def _fab_servo360(pin, speed):
-    # Servo quay liên tục (360°): -100..100 %, 0 = dừng hẳn (tắt xung)
+    # Servo quay liên tục (360°): -100..100 %; 0 = dừng
     speed = max(-100, min(100, speed))
     if speed == 0:
-        _fab_release(pin)
+        _fab_servo_stop(pin)
     else:
-        # ${s360(board).center}µs = đứng yên, ±${s360(board).span}µs = nhanh nhất (servo 360° rẻ bão hoà rất sớm)
-        _fab_pwm_raw(pin, int((${s360(board).center} + speed * ${s360(board).span / 100}) * 65535 / 20000), 50)
+        _fab_servo_us(pin, ${s360(board).center} + speed * ${s360(board).span / 100})
 
 def _fab_servo360_turn(pin, deg):
-    # Ước lượng theo thời gian: quay hết tốc độ (xung lệch ${TURN_US}µs – servo bão hoà nên tốc độ ổn định)
-    # được khoảng ${s360(board).degPerSec}°/giây. Không phụ thuộc ô "nhanh nhất ±µs".
+    # Ước lượng theo thời gian: quay hết tốc độ được khoảng ${s360(board).degPerSec}°/giây
     if deg == 0:
         return
-    us = ${s360(board).center} + (${TURN_US} if deg > 0 else -${TURN_US})
-    _fab_pwm_raw(pin, int(us * 65535 / 20000), 50)
+    _fab_servo_us(pin, ${SERVO_MAX_US} if deg > 0 else ${SERVO_MIN_US})
     time.sleep(abs(deg) / ${s360(board).degPerSec})
-    _fab_release(pin)`,
+    _fab_servo_stop(pin)`,
   },
   rgb: {
     imports: ['machine.Pin', 'neopixel'],
@@ -205,24 +223,28 @@ void fab_servo_us(int pin, uint32_t us) {
   if (!(fab_servo_on & (1ULL << pin))) { ledcAttach(pin, 50, 14); fab_servo_on |= (1ULL << pin); }
   ledcWrite(pin, us * 16383UL / 20000UL);
 }
-void fab_servo(int pin, double angle) { fab_servo_us(pin, 500 + (uint32_t)(constrain(angle, 0.0, 180.0) * 2000 / 180)); }
+// Giống Servo.write(angle) của Arduino: 0..180° ↔ ${SERVO_MIN_US}..${SERVO_MAX_US}µs
+void fab_servo(int pin, double angle) { fab_servo_us(pin, ${SERVO_MIN_US} + (uint32_t)(constrain(angle, 0.0, 180.0) * ${SERVO_MAX_US - SERVO_MIN_US} / 180)); }
+// Hãm bằng xung đứng yên (${s360(board).center}µs) rồi ngắt xung
 void fab_servo_stop(int pin) {
-  if (fab_servo_on & (1ULL << pin)) { ledcDetach(pin); fab_servo_on &= ~(1ULL << pin); }
+  if (!(fab_servo_on & (1ULL << pin))) return;
+  fab_servo_us(pin, ${s360(board).center});
+  delay(${SERVO_BRAKE_MS});
+  ledcDetach(pin);
+  fab_servo_on &= ~(1ULL << pin);
   pinMode(pin, OUTPUT);
   digitalWrite(pin, LOW);
 }
-// Servo quay liên tục (360°): -100..100 %, 0 = dừng hẳn (tắt xung)
+// Servo quay liên tục (360°): -100..100 %; 0 = dừng
 void fab_servo360(int pin, double speed) {
   speed = constrain(speed, -100.0, 100.0);
   if (speed == 0) fab_servo_stop(pin);
-  // ${s360(board).center}µs = đứng yên, ±${s360(board).span}µs = nhanh nhất (servo 360° rẻ bão hoà rất sớm)
   else fab_servo_us(pin, (uint32_t)(${s360(board).center} + speed * ${s360(board).span / 100}));
 }
-// Ước lượng theo thời gian: quay hết tốc độ (xung lệch ${TURN_US}µs – servo bão hoà nên tốc độ ổn định)
-// được khoảng ${s360(board).degPerSec}°/giây. Không phụ thuộc ô "nhanh nhất ±µs".
+// Ước lượng theo thời gian: quay hết tốc độ được khoảng ${s360(board).degPerSec}°/giây
 void fab_servo360_turn(int pin, double deg) {
   if (deg == 0) return;
-  fab_servo_us(pin, ${s360(board).center} + (deg > 0 ? ${TURN_US} : -${TURN_US}));
+  fab_servo_us(pin, deg > 0 ? ${SERVO_MAX_US} : ${SERVO_MIN_US});
   delay((unsigned long)(fabs(deg) * 1000.0 / ${s360(board).degPerSec}));
   fab_servo_stop(pin);
 }`,

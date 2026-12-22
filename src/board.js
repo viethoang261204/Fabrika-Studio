@@ -31,7 +31,7 @@ export const DEFAULT_BOARD = {
   // degPerSec = số độ servo quay được trong 1 giây ở tốc độ `speed` % (đo thử rồi chỉnh cho khớp).
   // center/span: xung (µs) lúc đứng yên và độ lệch ứng với tốc độ 100%. Servo 360° rẻ (MG90S, SG90)
   // chỉ đổi tốc độ trong khoảng hẹp quanh 1500µs – lệch quá ~200µs là đã chạy hết tốc độ.
-  servo360: { degPerSec: 300, center: 1500, span: 200 },
+  servo360: { degPerSec: 360, center: 1500, span: 200 },
   rgbPin: 48, // LED RGB (WS2812) có sẵn trên mạch ESP32-S3 DevKit
   fqbn: 'esp32:esp32:esp32s3:CDCOnBoot=cdc,PSRAM=opi,FlashSize=16M',
   python: 'python',

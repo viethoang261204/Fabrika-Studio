@@ -156,7 +156,16 @@ export class PythonGenerator extends Generator {
     }
     out.push('')
     if (!startCount) out.push('# Kéo khối "khi mạch khởi động" vào vùng lập trình để bắt đầu.')
-    for (const body of bodies) out.push(dedent(body, this.indentUnit))
+    const main = bodies.map((body) => dedent(body, this.indentUnit)).join('\n')
+    if (code.some((c) => c.includes('def _fab_release_all')) && main.trim()) {
+      // Bấm Dừng (Ctrl-C) giữa chừng thì xung servo/motor vẫn còn → servo quay mãi, motor chạy mãi.
+      // Bọc chương trình trong try/finally để luôn tắt hết; lặp lại nếu Ctrl-C thứ hai rơi vào lúc đang dọn.
+      const u = this.indentUnit
+      const body = main.split('\n').map((line) => (line ? u + line : line)).join('\n')
+      out.push('try:', body, 'finally:', `${u}while True:`, `${u}${u}try:`, `${u}${u}${u}_fab_release_all()`, `${u}${u}${u}break`, `${u}${u}except KeyboardInterrupt:`, `${u}${u}${u}pass`)
+    } else {
+      out.push(main)
+    }
     return out.join('\n').trimEnd() + '\n'
   }
 
@@ -243,12 +252,12 @@ export class PythonGenerator extends Generator {
   }
   s_fabrika_servo_stop(b, l) {
     this.use('servo')
-    return `${this.indent(l)}_fab_release(${this.pin(b, 'PORT')})`
+    return `${this.indent(l)}_fab_servo_stop(${this.pin(b, 'PORT')})`
   }
   s_fabrika_servo360_for(b, l) {
     this.use('servo')
     const pin = this.pin(b, 'PORT')
-    return `${this.indent(l)}_fab_servo360(${pin}, ${this.value(b, 'SPEED', '50')})\n${this.indent(l)}time.sleep(${this.value(b, 'SECS', '1')})\n${this.indent(l)}_fab_servo360(${pin}, 0)`
+    return `${this.indent(l)}_fab_servo360(${pin}, ${this.value(b, 'SPEED', '50')})\n${this.indent(l)}time.sleep(${this.value(b, 'SECS', '1')})\n${this.indent(l)}_fab_servo_stop(${pin})`
   }
   s_fabrika_servo360_turn(b, l) {
     this.use('servo')

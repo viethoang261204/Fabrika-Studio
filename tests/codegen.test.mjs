@@ -124,12 +124,26 @@ test('servo 360°: quay theo giây và theo góc (ước lượng) rồi tự d�
     )
   const board = { ...DEFAULT_BOARD, servo360: { degPerSec: 200, center: 1500, span: 200 } }
   const py = new PythonGenerator(board).generate([prog()])
-  assert.match(py, /_fab_servo360\(2, 60\)\n\s*time\.sleep\(2\)\n\s*_fab_servo360\(2, 0\)/)
+  assert.match(py, /_fab_servo360\(2, 60\)\n\s*time\.sleep\(2\)\n\s*_fab_servo_stop\(2\)/)
   assert.match(py, /_fab_servo360_turn\(2, -90\)/)
   assert.match(py, /time\.sleep\(abs\(deg\) \/ 200\)/)
   execFileSync('python', ['-I', '-c', 'import sys; compile(sys.stdin.buffer.read().decode(\"utf-8\"), \"main.py\", \"exec\")'], { input: py })
   const c = new CGenerator(board).generate([prog()])
   assert.match(c, /fab_servo360\(2, 60\);\n\s*delay\(\(unsigned long\)\(\(2\) \* 1000\)\);\n\s*fab_servo_stop\(2\);/)
   assert.match(c, /fab_servo360_turn\(2, -90\);/)
-  assert.match(c, /fab_servo_us\(pin, 1500 \+ \(deg > 0 \? 250 : -250\)\)/)
+  assert.match(c, /fab_servo_us\(pin, deg > 0 \? 2400 : 544\)/)
+  assert.match(py, /_fab_servo_us\(pin, 2400 if deg > 0 else 544\)/)
+})
+
+test('bấm Dừng giữa chừng: chương trình dùng PWM luôn tắt hết xung khi kết thúc', () => {
+  const prog = chain(
+    B('fabrika_start'),
+    B('fabrika_servo360_turn', { fields: { PORT: 'S2' }, inputs: { DEGREES: num(90) } }),
+  )
+  const py = new PythonGenerator(DEFAULT_BOARD).generate([prog])
+  assert.match(py, /\ntry:\n {4}_fab_servo360_turn\(2, 90\)\nfinally:\n {4}while True:\n {8}try:\n {12}_fab_release_all\(\)/)
+  execFileSync('python', ['-I', '-c', 'import sys; compile(sys.stdin.buffer.read().decode("utf-8"), "main.py", "exec")'], { input: py })
+  // Không dùng PWM → không bọc
+  const plain = new PythonGenerator(DEFAULT_BOARD).generate([chain(B('fabrika_start'), B('fabrika_print', { inputs: { TEXT: text('hi') } }))])
+  assert.doesNotMatch(plain, /finally:/)
 })
