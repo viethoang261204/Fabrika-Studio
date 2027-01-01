@@ -2,6 +2,15 @@
 <html lang="vi" data-theme="fabrika">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#3454d1" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Fabrika" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./fabrika.png" />
+    <link rel="apple-touch-icon" href="./fabrika.png" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; media-src 'self' data:"
@@ -77,8 +86,12 @@
       </section>
     </aside>
 
+    <!-- ============================================================ Nhóm khối (chỉ hiện trên điện thoại) -->
+    <nav id="phoneCats" class="phone-cats" aria-label="Nhóm khối lệnh"></nav>
+
     <!-- ============================================================ Vùng làm việc -->
     <main class="work">
+      <button id="sheetClose" class="sheet-close" aria-label="Đóng khay khối lệnh"><i data-lucide="x"></i></button>
       <section id="view-blocks" class="view active">
         <div id="blocklyDiv"></div>
       </section>
@@ -135,6 +148,14 @@
         <button data-tip="Phóng to" id="zoomInBtn" class="bar-btn"><i data-lucide="plus"></i></button>
       </div>
     </footer>
+
+    <!-- ============================================================ Thanh tab (chỉ hiện trên điện thoại) -->
+    <nav class="phone-nav" aria-label="Chuyển màn hình">
+      <button data-pane-btn="code"><i data-lucide="puzzle"></i><span>Lập trình</span></button>
+      <button data-pane-btn="board"><i data-lucide="cpu"></i><span>Mạch</span></button>
+      <button data-pane-btn="serial"><i data-lucide="terminal"></i><span>Serial</span></button>
+      <button data-pane-btn="project"><i data-lucide="folder-open"></i><span>Dự án</span></button>
+    </nav>
 
     <div id="modalRoot"></div>
     <div id="toastRoot" class="toast toast-end toast-bottom z-[1100]"></div>

@@ -1,0 +1,13 @@
+{
+  "name": "FabrikaStudio",
+  "short_name": "Fabrika",
+  "description": "Lập trình mạch ESP32 bằng khối lệnh và Python",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f5f9",
+  "theme_color": "#3454d1",
+  "icons": [{ "src": "fabrika.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }]
+}

@@ -1,4 +1,5 @@
 // Fabrika IDE – giao diện chính
+import './platform/web.js' // chạy trong trình duyệt (điện thoại/iPad): dựng window.fabrika thay cho Electron
 import * as ScratchBlocks from 'scratch-blocks'
 import CodeMirror from 'codemirror'
 import '@fontsource/nunito/600.css'
@@ -22,18 +23,19 @@ import { MicroPython } from './device/micropython.js'
 import { setMood } from './mascot.js'
 import { boardChips, boardSvg } from './boardview.js'
 import { setupTooltips } from './tooltip.js'
+import { setupPhone } from './phone.js'
 import { generateCode } from './gen/codegen.js'
 import { DEFAULT_BLOCKS, DEFAULT_C, DEFAULT_PYTHON } from './templates.js'
 import { boardSettingsDialog, celebrate, confirmDialog, promptDialog, setupBleChooser, toast } from './ui.js'
 import {
   Bluetooth, Cpu, CodeXml, Download, Eraser, FilePlus, FolderOpen, Minus, Pencil, Play, Plug, Plus, Puzzle, Redo2, RefreshCw,
-  RotateCcw, Save, ScrollText, Settings, Sparkles, Square, Terminal, Undo2, Unplug, createIcons,
+  RotateCcw, Save, ScrollText, Settings, Sparkles, Square, Terminal, Undo2, Unplug, X, createIcons,
 } from 'lucide'
 
 createIcons({
   icons: {
     Bluetooth, Cpu, CodeXml, Download, Eraser, FilePlus, FolderOpen, Minus, Pencil, Play, Plug, Plus, Puzzle, Redo2, RefreshCw,
-    RotateCcw, Save, ScrollText, Settings, Sparkles, Square, Terminal, Undo2, Unplug,
+    RotateCcw, Save, ScrollText, Settings, Sparkles, Square, Terminal, Undo2, Unplug, X,
   },
 })
 
@@ -132,6 +134,15 @@ function setupFlyoutHoverExpand() {
   svg.addEventListener('mouseleave', collapse)
 }
 setupFlyoutHoverExpand()
+const phone = setupPhone({
+  workspace,
+  Blockly,
+  onShowCode: () => {
+    Blockly.svgResize(workspace)
+    pythonEditor.refresh()
+    cEditor.refresh()
+  },
+})
 
 function loadBlocksXml(text) {
   workspace.clear()
@@ -189,6 +200,7 @@ $('copyToEditor').addEventListener('click', () => {
 // ====================================================================== Chế độ
 function setMode(mode) {
   state.mode = mode
+  document.body.dataset.mode = mode
   document.querySelectorAll('.modes [data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode))
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${mode}`))
   document.querySelector('.blocks-tools').classList.toggle('hidden', mode !== 'blocks')
@@ -286,7 +298,7 @@ async function refreshPorts() {
   state.ports = ports
   select.replaceChildren()
   for (const p of ports) {
-    const label = `${p.path} · ${p.isEsp ? p.chip : p.manufacturer || 'USB'}`
+    const label = p.label || `${p.path} · ${p.isEsp ? p.chip : p.manufacturer || 'USB'}`
     select.append(new Option(label, p.path))
   }
   select.append(new Option('Bluetooth LE…', 'ble'))
@@ -655,6 +667,7 @@ $('stopBtn').addEventListener('click', stop)
 
 // ====================================================================== Firmware
 $('firmwareBtn').addEventListener('click', async () => {
+  if (api.isWeb) return toast('Cài firmware cần FabrikaStudio trên máy tính (cắm cáp USB). Cài một lần là dùng Bluetooth trên điện thoại được.', true)
   let portPath
   try {
     portPath = usbPortForUpload()
@@ -720,6 +733,7 @@ $('settingsBtn').addEventListener('click', async () => {
   saveBoard(board)
   workspace.updateToolbox(buildToolbox())
   paintToolbox()
+  phone.renderCats()
   workspace.getAllBlocks(false).forEach((b) => b.render?.())
   refreshGenerated()
   toast('Đã lưu cấu hình mạch 🛠️')
@@ -744,6 +758,7 @@ function loadProject(data) {
   $('projectName').value = data.name || 'Dự án của tôi'
   $('blocksLang').value = data.blocksLang === 'c' ? 'c' : 'python'
   loadBlocksXml(data.blocks)
+  requestAnimationFrame(() => phone.fitProgram())
   pythonEditor.setValue(data.python ?? '')
   cEditor.setValue(data.c ?? '')
   setMode(['blocks', 'python', 'c'].includes(data.mode) ? data.mode : 'blocks')

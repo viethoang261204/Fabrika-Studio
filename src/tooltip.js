@@ -57,6 +57,7 @@ export function setupTooltips() {
 
   // Bắt sự kiện ở document để hiện được cả trên nút đang bị vô hiệu hoá.
   document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return // chạm tay (điện thoại, iPad): không hiện tooltip
     const el = e.target.closest?.('[data-tip]')
     if (el === current) return
     hide()

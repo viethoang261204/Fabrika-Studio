@@ -1018,3 +1018,393 @@ body {
     padding-top: 6px;
   }
 }
+
+/* ---------------------------------------------------------------- Điện thoại & máy tính bảng */
+.phone-cats,
+.phone-nav,
+.sheet-close {
+  display: none;
+}
+
+/* iPad / màn cảm ứng: giữ bố cục máy tính, chỉ làm nút to hơn cho dễ chạm */
+@media (pointer: coarse) and (min-width: 761px) {
+  .app {
+    grid-template-rows: 54px minmax(0, 1fr) calc(62px + env(safe-area-inset-bottom));
+  }
+  .bottombar {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mode-btn {
+    height: 38px;
+  }
+  .top-btn {
+    height: 40px;
+  }
+  .top-btn.square {
+    width: 40px;
+  }
+  .connect-row .btn,
+  .connect-row select {
+    height: 40px;
+    min-height: 40px;
+  }
+  .connect-row .btn-square {
+    width: 40px;
+  }
+  .sim-btn {
+    height: 48px;
+    font-size: 14px;
+  }
+  .console-tab {
+    height: 40px;
+  }
+  .console-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .repl {
+    padding: 10px 12px;
+  }
+  .project {
+    height: 46px;
+  }
+  .project .bar-btn,
+  .bar-group .bar-btn {
+    height: 44px;
+  }
+  .bar-btn {
+    min-width: 46px;
+    height: 46px;
+  }
+  .blocks-tools select {
+    height: 44px;
+  }
+  .blocklyToolboxCategory .blocklyTreeRowContentContainer {
+    height: 50px;
+  }
+}
+
+/* Điện thoại: cùng các nút của bản máy tính, sắp lại thành các tab */
+@media (max-width: 760px) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  body.app {
+    height: 100dvh;
+    touch-action: manipulation;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'top top'
+      'cats cats'
+      'work work'
+      'sim up'
+      'nav nav';
+  }
+  .side,
+  .bottombar {
+    display: contents;
+  }
+
+  /* Thanh trên: logo + tên mạch, bên dưới là chọn chế độ */
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+    padding: calc(env(safe-area-inset-top) + 6px) 8px 8px 2px;
+  }
+  .topbar .brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .topbar .top-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .topbar .modes {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .brand-logo {
+    height: 28px;
+  }
+  .brand-sep,
+  .brand-board {
+    display: block;
+  }
+  .mode-btn {
+    flex: 1;
+    justify-content: center;
+    height: 38px;
+    padding: 0 6px;
+  }
+  .top-btn {
+    height: 40px;
+  }
+  .top-btn.square {
+    width: 40px;
+  }
+
+  /* Dải nhóm khối */
+  .phone-cats {
+    grid-area: cats;
+    display: flex;
+    overflow-x: auto;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .phone-cats::-webkit-scrollbar {
+    display: none;
+  }
+  .phone-cat {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 14px 0 10px;
+    border-left: 5px solid var(--cat);
+    font-size: 14px;
+    font-weight: 800;
+    color: #2b3040;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .phone-cat.active {
+    background: var(--cat);
+    color: #fff;
+  }
+  .phone-cat.active .categoryIconBubble {
+    filter: brightness(0) invert(1);
+  }
+
+  /* Khay khối: ẩn cột danh mục của Scratch, khay chỉ hiện khi chọn nhóm (trượt lên từ đáy) */
+  .blocklyToolboxDiv,
+  .blocklyToolbox {
+    display: none !important;
+  }
+  .app:not(.sheet-open) .blocklyFlyout,
+  .app:not(.sheet-open) .blocklyFlyoutScrollbar {
+    display: none !important;
+  }
+  .app.sheet-open .blocklyFlyout {
+    filter: drop-shadow(0 -8px 16px rgba(40, 30, 90, 0.22));
+  }
+  .app.sheet-open .sheet-close {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    right: 10px;
+    z-index: 30;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid var(--line);
+    color: #3a4157;
+  }
+
+  /* Chạy / Dừng / Khởi động lại + Nạp vào mạch ngay trên thanh tab */
+  .sim-toolbar {
+    grid-area: sim;
+    border-top: 1px solid var(--line);
+    border-bottom: none;
+  }
+  .sim-btn {
+    flex: none;
+    width: 54px;
+    height: 64px;
+    padding: 0;
+  }
+  .sim-btn span {
+    display: none;
+  }
+  .sim-btn .lucide {
+    width: 22px;
+    height: 22px;
+  }
+  .upload-slot {
+    grid-area: up;
+    width: auto;
+    height: auto;
+    padding: 8px 10px 8px 8px;
+    background: #fff;
+    border-right: none;
+    border-top: 1px solid var(--line);
+  }
+  .upload-btn {
+    height: 48px;
+  }
+
+  /* Hoàn tác / phóng to nổi trên vùng lập trình */
+  .bar-group {
+    grid-area: work;
+    z-index: 4;
+    align-self: start;
+    justify-self: end;
+    margin: 10px;
+    background: #fff;
+  }
+  .bar-group.zoom-group {
+    align-self: end;
+  }
+  .app:not([data-mode='blocks']) .bar-group:not(.zoom-group) {
+    margin-top: 48px; /* chừa dòng tiêu đề main.py / fabrika.ino */
+  }
+  .bar-group .bar-btn {
+    min-width: 44px;
+    height: 42px;
+  }
+  .app.sheet-open .bar-group {
+    display: none;
+  }
+
+  /* Mạch */
+  .board-card {
+    grid-area: card;
+    background: #e9edf5;
+  }
+  .connect-row {
+    grid-area: conn;
+    background: #e9edf5;
+  }
+  .connect-row .btn,
+  .connect-row select {
+    height: 44px;
+    min-height: 44px;
+  }
+  .connect-row .btn-square {
+    width: 44px;
+  }
+
+  /* Serial */
+  .console {
+    grid-area: con;
+  }
+  .console-tab {
+    height: 42px;
+  }
+  .console-icon {
+    width: 42px;
+    height: 42px;
+  }
+  .repl {
+    padding: 10px 12px;
+  }
+  #replInput,
+  .project-name {
+    font-size: 16px; /* dưới 16px iPhone tự phóng to khi gõ */
+  }
+
+  /* Thanh tab */
+  .phone-nav {
+    grid-area: nav;
+    display: flex;
+    background: #fff;
+    border-top: 1px solid var(--line);
+    padding: 4px 4px calc(env(safe-area-inset-bottom) + 4px);
+  }
+  .phone-nav button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 54px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #7a8197;
+    cursor: pointer;
+  }
+  .phone-nav .lucide {
+    width: 54px;
+    height: 30px;
+    padding: 5px 17px;
+    border-radius: 999px;
+  }
+  .phone-nav button.active {
+    color: var(--header);
+  }
+  .phone-nav button.active .lucide {
+    background: #e8edff;
+  }
+
+  /* Ẩn phần không thuộc tab đang mở */
+  .app:not([data-pane='code']) :is(.work, .phone-cats),
+  .app:is([data-pane='board'], [data-pane='serial']) .bar-group,
+  .app:not([data-mode='blocks']) .phone-cats,
+  .bottombar > .flex-1,
+  .app:not([data-pane='project']) :is(.project, .blocks-tools),
+  .app[data-pane='code'] :is(.board-card, .connect-row, .console),
+  .app[data-pane='serial'] :is(.board-card, .connect-row),
+  .app[data-pane='project'] :is(.board-card, .connect-row, .console, .sim-toolbar, .upload-slot) {
+    display: none;
+  }
+  body.app[data-pane='board'] {
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'top top'
+      'card card'
+      'conn conn'
+      'con con'
+      'sim up'
+      'nav nav';
+  }
+  body.app[data-pane='serial'] {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'top top'
+      'con con'
+      'sim up'
+      'nav nav';
+  }
+  body.app[data-pane='project'] {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'top top'
+      'proj proj'
+      'nav nav';
+  }
+
+  /* Dự án: tên, lưu/mở, chạy bằng ngôn ngữ nào, hoàn tác */
+  .app[data-pane='project'] .bottombar {
+    grid-area: proj;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 16px;
+    background: #e9edf5;
+    border-top: none;
+    overflow: auto;
+  }
+  .app[data-pane='project'] .project {
+    height: 50px;
+    background: #fff;
+  }
+  .app[data-pane='project'] .project-name {
+    flex: 1;
+    width: auto;
+  }
+  .app[data-pane='project'] .project .bar-btn {
+    height: 48px;
+    min-width: 52px;
+  }
+  .app[data-pane='project'] .blocks-tools select,
+  .app[data-pane='project'] .blocks-tools .bar-btn {
+    height: 46px;
+    background: #fff;
+  }
+  .app[data-pane='project'] .bar-label {
+    display: block;
+  }
+  .app[data-pane='project'] .bar-group {
+    margin: 0;
+    align-self: flex-start;
+  }
+  .app[data-pane='project'] .bar-btn.wide span {
+    display: inline;
+  }
+}
